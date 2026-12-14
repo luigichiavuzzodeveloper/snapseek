@@ -9,7 +9,7 @@
 | 5. Live updates | done |
 | 6. UI polish | done |
 | 7. Settings | done |
-| 8. Extras | todo |
+| 8. Extras | done |
 | 9. Performance | todo |
 | 10. Distribution | todo |
 
@@ -136,3 +136,20 @@ Done:
 - 134 tests (view model, settings round-trip, startup registration on a test registry key).
 
 Known issues: the Windows "Same as Windows" theme follows the *apps* light/dark setting.
+
+## Phase 8 - Extras
+Done:
+- Ctrl+Enter opens the containing folder in Explorer with the item selected (`explorer /select,`);
+  the item counts as used.
+- Ctrl+C copies the full path of the selected result (when no text is selected in the search box);
+  the clipboard is retried asynchronously if another process holds it; the footer briefly shows
+  "Path copied" and screen readers hear it.
+- Recent / frequent: items opened or revealed through Snapseek are listed when the search box is
+  empty, and boosted in searches by frecency (count, halving every 14 days). One use today ranks an
+  item above equally good matches; frequent use (about 15 uses) lifts it above any match one tier
+  better (maximum boost raised from 1 to 1.5 tiers for this). "Clear recent items" in Settings.
+- Footer hints: "Ctrl ↵ Open folder", "Ctrl C Copy path", "↵ Open" (extra hints only when there are results).
+- Excluded folders and light/dark theme were delivered in phase 7.
+- 141 tests.
+
+Known issues: none new.

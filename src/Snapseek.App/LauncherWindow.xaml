@@ -181,6 +181,17 @@
             <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                        VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
             <StackPanel x:Name="FooterHints" Orientation="Horizontal" HorizontalAlignment="Right">
+              <!-- Extra actions: shown only when there is something selected to act on. -->
+              <StackPanel Orientation="Horizontal" Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}">
+                <Border Style="{StaticResource KeyCap}">
+                  <TextBlock Text="Ctrl ↵" Style="{StaticResource KeyCapText}" />
+                </Border>
+                <TextBlock Text="{x:Static res:Strings.OpenFolderHint}" Style="{StaticResource KeyCapText}" Margin="6,0,14,0" />
+                <Border Style="{StaticResource KeyCap}">
+                  <TextBlock Text="Ctrl C" Style="{StaticResource KeyCapText}" />
+                </Border>
+                <TextBlock Text="{x:Static res:Strings.CopyPathHint}" Style="{StaticResource KeyCapText}" Margin="6,0,14,0" />
+              </StackPanel>
               <Border Style="{StaticResource KeyCap}">
                 <TextBlock Text="↵" Style="{StaticResource KeyCapText}" />
               </Border>

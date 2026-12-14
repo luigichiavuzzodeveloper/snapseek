@@ -26,6 +26,8 @@ public sealed class LauncherViewModel : ObservableObject
     private string _hotkeyText = string.Empty;
     private int _totalMatches;
     private bool _showingRecent;
+    private string? _notice;
+    private DispatcherTimer? _noticeTimer;
 
     internal LauncherViewModel(IndexService index, IconCache icons, FileLauncher launcher, ILog log)
     {
@@ -59,6 +61,7 @@ public sealed class LauncherViewModel : ObservableObject
             if (SetProperty(ref _query, value ?? string.Empty))
             {
                 OnPropertyChanged(nameof(HasQuery));
+                ClearNotice();
                 ScheduleSearch();
             }
         }
@@ -287,8 +290,44 @@ public sealed class LauncherViewModel : ObservableObject
         }
     }
 
+    /// <summary>Shows a short confirmation (e.g. "Path copied") in the footer for a moment.</summary>
+    public void ShowNotice(string text, TimeSpan? duration = null)
+    {
+        _notice = text;
+        _noticeTimer ??= new DispatcherTimer(DispatcherPriority.Background, _dispatcher);
+        _noticeTimer.Stop();
+        _noticeTimer.Interval = duration ?? TimeSpan.FromSeconds(1.5);
+        _noticeTimer.Tick -= OnNoticeElapsed;
+        _noticeTimer.Tick += OnNoticeElapsed;
+        _noticeTimer.Start();
+        UpdateStatus();
+    }
+
+    /// <summary>The footer text currently shown is a transient notice.</summary>
+    public bool IsShowingNotice => _notice is not null;
+
+    private void OnNoticeElapsed(object? sender, EventArgs e) => ClearNotice();
+
+    private void ClearNotice()
+    {
+        if (_notice is null)
+        {
+            return;
+        }
+
+        _notice = null;
+        _noticeTimer?.Stop();
+        UpdateStatus();
+    }
+
     private void UpdateStatus()
     {
+        if (_notice is not null)
+        {
+            StatusText = _notice;
+            return;
+        }
+
         var status = _index.Status;
         if (_index.Index.LiveCount == 0 && status is IndexStatus.Starting or IndexStatus.Loading)
         {

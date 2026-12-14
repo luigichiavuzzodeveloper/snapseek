@@ -171,6 +171,8 @@ public partial class LauncherWindow : Window
             try
             {
                 Clipboard.SetText(path);
+                _viewModel.ShowNotice(Strings.CopiedPath);
+                Announce(Strings.CopiedPath);
                 PathCopied?.Invoke(this, path);
                 return;
             }
@@ -230,14 +232,17 @@ public partial class LauncherWindow : Window
         Announce(selected);
     }
 
-    private void Announce(ResultItemViewModel item)
-    {
-        Announcer.Text = Strings.Format(
+    private void Announce(ResultItemViewModel item) =>
+        Announce(Strings.Format(
             nameof(Strings.ResultAnnouncement),
             item.Name,
             item.IsDirectory ? Strings.FolderKind : Strings.FileKind,
             _viewModel.SelectedIndex + 1,
-            _viewModel.Results.Count);
+            _viewModel.Results.Count));
+
+    private void Announce(string text)
+    {
+        Announcer.Text = text;
         var peer = UIElementAutomationPeer.FromElement(Announcer) ?? UIElementAutomationPeer.CreatePeerForElement(Announcer);
         peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }

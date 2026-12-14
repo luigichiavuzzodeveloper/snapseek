@@ -8,12 +8,14 @@ namespace Snapseek.Core.Search;
 /// <remarks>
 /// score = tier * <see cref="TierWeight"/> + bonuses. Bonuses other than <see cref="MaxBoost"/> add up
 /// to less than one tier, so the match tier always wins (prefix > word start > substring > fuzzy).
-/// A boost (recently opened through Snapseek) can lift an item by at most one tier.
+/// A boost (recently opened through Snapseek) is at most 1.5 tiers: an item used often outranks any
+/// match one tier better, but (apart from the folder bonus) not one two tiers better. One use today
+/// gives about a quarter of it.
 /// </remarks>
 internal static class Scoring
 {
     public const long TierWeight = 10_000_000;
-    public const int MaxBoost = 10_000_000;
+    public const int MaxBoost = 15_000_000;
 
     private const long ExactNameBonus = 2_000_000;
     private const long PreferredDirectoryBonus = 4_000_000;

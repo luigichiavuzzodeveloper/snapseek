@@ -37,8 +37,7 @@ internal sealed class FileLauncher(ILog log)
     {
         try
         {
-            var arguments = $"/select,\"{path}\"";
-            Process.Start(new ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = true })?.Dispose();
+            Process.Start(new ProcessStartInfo("explorer.exe", RevealArguments(path)) { UseShellExecute = true })?.Dispose();
             return null;
         }
         catch (Win32Exception ex)
@@ -46,6 +45,14 @@ internal sealed class FileLauncher(ILog log)
             log.Warn($"Cannot reveal {path}", ex);
             return ex.Message;
         }
+    }
+
+    /// <summary>Explorer arguments that open the parent folder with <paramref name="path"/> selected.</summary>
+    internal static string RevealArguments(string path)
+    {
+        // A trailing backslash before the closing quote would escape it; drive roots keep theirs.
+        var trimmed = path.TrimEnd('\\', '/');
+        return $"/select,\"{(trimmed.Length > 2 ? trimmed : path)}\"";
     }
 
     private string? TryOpenWith(string path)
