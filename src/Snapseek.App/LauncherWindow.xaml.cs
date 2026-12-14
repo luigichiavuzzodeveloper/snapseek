@@ -19,6 +19,7 @@ public partial class LauncherWindow : Window
     private readonly ILog _log;
     private bool _isShown;
     private ListBoxItem? _pressedItem;
+    private HashSet<string> _previousPaths = new(StringComparer.OrdinalIgnoreCase);
 
     internal LauncherWindow(LauncherViewModel viewModel, ILog log)
     {
@@ -28,6 +29,7 @@ public partial class LauncherWindow : Window
         DataContext = viewModel;
 
         viewModel.HideRequested += (_, _) => HideLauncher();
+        viewModel.ResultsReplaced += (_, _) => AnimateNewRows();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         PreviewKeyDown += OnPreviewKeyDown;
         Deactivated += (_, _) =>
@@ -60,7 +62,9 @@ public partial class LauncherWindow : Window
     {
         _viewModel.Reset();
         WindowPlacement.PlaceOnCursorMonitor(this, ShadowMargin);
+        _previousPaths.Clear();
         Show();
+        Motion.Appear(Chrome, ChromeScale);
         var foreground = WindowPlacement.ForceForeground(this);
         _log.Debug($"Launcher shown (foreground: {foreground}, active: {IsActive})");
         SearchBox.Focus();
@@ -80,6 +84,23 @@ public partial class LauncherWindow : Window
         _pressedItem = null;
         Hide();
         _viewModel.OnHidden();
+    }
+
+    /// <summary>Only rows that were not visible before animate in, so typing does not make the list flicker.</summary>
+    private void AnimateNewRows()
+    {
+        var results = _viewModel.Results;
+        var newRows = new HashSet<int>();
+        for (var i = 0; i < results.Count; i++)
+        {
+            if (!_previousPaths.Contains(results[i].FullPath))
+            {
+                newRows.Add(i);
+            }
+        }
+
+        _previousPaths = results.Select(r => r.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Dispatcher.InvokeAsync(() => Motion.StaggerRows(ResultsList, newRows), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)

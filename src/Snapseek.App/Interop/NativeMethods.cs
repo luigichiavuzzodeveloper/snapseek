@@ -17,6 +17,29 @@ internal static partial class NativeMethods
     public const uint FILE_ATTRIBUTE_DIRECTORY = 0x10;
     public const uint FILE_ATTRIBUTE_NORMAL = 0x80;
     public const int MDT_EFFECTIVE_DPI = 0;
+    public const uint SHGFI_SYSICONINDEX = 0x000004000;
+    public const int SHIL_EXTRALARGE = 0x2;
+    public const int ILD_TRANSPARENT = 0x1;
+    public static readonly Guid IID_IImageList = new("46EB5926-582E-4017-9FDF-E8998DAA0950");
+
+    /// <summary>Only the members up to GetIcon are declared; the vtable order must match the SDK.</summary>
+    [ComImport]
+    [Guid("46EB5926-582E-4017-9FDF-E8998DAA0950")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IImageList
+    {
+        [PreserveSig] int Add(IntPtr hbmImage, IntPtr hbmMask, ref int pi);
+        [PreserveSig] int ReplaceIcon(int i, IntPtr hicon, ref int pi);
+        [PreserveSig] int SetOverlayImage(int iImage, int iOverlay);
+        [PreserveSig] int Replace(int i, IntPtr hbmImage, IntPtr hbmMask);
+        [PreserveSig] int AddMasked(IntPtr hbmImage, int crMask, ref int pi);
+        [PreserveSig] int Draw(IntPtr pimldp);
+        [PreserveSig] int Remove(int i);
+        [PreserveSig] int GetIcon(int i, int flags, out IntPtr picon);
+    }
+
+    [DllImport("shell32.dll", EntryPoint = "#727")]
+    public static extern int SHGetImageList(int iImageList, ref Guid riid, out IImageList ppv);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT

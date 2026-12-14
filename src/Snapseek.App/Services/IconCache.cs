@@ -79,16 +79,26 @@ internal sealed class IconCache : IDisposable
 
     private ImageSource? Load(string key)
     {
-        var info = default(NativeMethods.SHFILEINFOW);
         var (path, attributes) = key switch
         {
             FolderKey => ("folder", NativeMethods.FILE_ATTRIBUTE_DIRECTORY),
             NoExtensionKey => ("file", NativeMethods.FILE_ATTRIBUTE_NORMAL),
             _ => ("file" + key, NativeMethods.FILE_ATTRIBUTE_NORMAL),
         };
-        var flags = NativeMethods.SHGFI_ICON | NativeMethods.SHGFI_LARGEICON | NativeMethods.SHGFI_USEFILEATTRIBUTES;
-        var result = NativeMethods.SHGetFileInfo(path, attributes, ref info, (uint)Marshal.SizeOf<NativeMethods.SHFILEINFOW>(), flags);
-        if (result == IntPtr.Zero || info.hIcon == IntPtr.Zero)
+
+        // 48 px from the system image list stays sharp at 150-200% scaling; 32 px is the fallback.
+        var icon = LoadExtraLarge(path, attributes);
+        if (icon == IntPtr.Zero)
+        {
+            var info = default(NativeMethods.SHFILEINFOW);
+            var flags = NativeMethods.SHGFI_ICON | NativeMethods.SHGFI_LARGEICON | NativeMethods.SHGFI_USEFILEATTRIBUTES;
+            if (NativeMethods.SHGetFileInfo(path, attributes, ref info, (uint)Marshal.SizeOf<NativeMethods.SHFILEINFOW>(), flags) != IntPtr.Zero)
+            {
+                icon = info.hIcon;
+            }
+        }
+
+        if (icon == IntPtr.Zero)
         {
             _log.Debug($"No shell icon for {key}");
             return null;
@@ -96,7 +106,7 @@ internal sealed class IconCache : IDisposable
 
         try
         {
-            var source = Imaging.CreateBitmapSourceFromHIcon(info.hIcon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            var source = Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             source.Freeze();
             return source;
         }
@@ -107,7 +117,40 @@ internal sealed class IconCache : IDisposable
         }
         finally
         {
-            NativeMethods.DestroyIcon(info.hIcon);
+            NativeMethods.DestroyIcon(icon);
+        }
+    }
+
+    private IntPtr LoadExtraLarge(string path, uint attributes)
+    {
+        var info = default(NativeMethods.SHFILEINFOW);
+        var flags = NativeMethods.SHGFI_SYSICONINDEX | NativeMethods.SHGFI_USEFILEATTRIBUTES;
+        if (NativeMethods.SHGetFileInfo(path, attributes, ref info, (uint)Marshal.SizeOf<NativeMethods.SHFILEINFOW>(), flags) == IntPtr.Zero)
+        {
+            return IntPtr.Zero;
+        }
+
+        try
+        {
+            var iid = NativeMethods.IID_IImageList;
+            if (NativeMethods.SHGetImageList(NativeMethods.SHIL_EXTRALARGE, ref iid, out var list) != 0 || list is null)
+            {
+                return IntPtr.Zero;
+            }
+
+            try
+            {
+                return list.GetIcon(info.iIcon, NativeMethods.ILD_TRANSPARENT, out var icon) == 0 ? icon : IntPtr.Zero;
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(list);
+            }
+        }
+        catch (COMException ex)
+        {
+            _log.Debug($"System image list unavailable: {ex.Message}");
+            return IntPtr.Zero;
         }
     }
 }

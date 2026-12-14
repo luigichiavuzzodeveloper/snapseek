@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Snapseek</title>
+  <!-- Rounded tile with the accent gradient; four viewfinder corners framing a dot. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7DFFE8"/>
+      <stop offset="0.55" stop-color="#1FE2C4"/>
+      <stop offset="1" stop-color="#0A8E7D"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#tile)"/>
+  <g fill="none" stroke="#03201B" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 68,112 V 88 A 20,20 0 0 1 88,68 H 112"/>
+    <path d="M 144,68 H 168 A 20,20 0 0 1 188,88 V 112"/>
+    <path d="M 188,144 V 168 A 20,20 0 0 1 168,188 H 144"/>
+    <path d="M 112,188 H 88 A 20,20 0 0 1 68,168 V 144"/>
+  </g>
+  <circle cx="128" cy="128" r="20" fill="#03201B"/>
+</svg>

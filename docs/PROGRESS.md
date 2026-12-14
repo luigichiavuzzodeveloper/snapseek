@@ -7,7 +7,7 @@
 | 3. Core - indexing | done |
 | 4. App - launcher | done |
 | 5. Live updates | done |
-| 6. UI polish | todo |
+| 6. UI polish | done |
 | 7. Settings | todo |
 | 8. Extras | todo |
 | 9. Performance | todo |
@@ -93,3 +93,24 @@ Done:
   searchable within a second.
 
 Known issues: modification times are refreshed only by re-scans (LastWrite is not watched, see D4).
+
+## Phase 6 - UI polish
+Done:
+- Inter 4.1 (Regular/Medium/SemiBold, SIL OFL) embedded, Segoe UI Variable / Segoe UI fallback.
+- `assets/logo.svg` (tile + four viewfinder corners + dot); `tools/Snapseek.IconGen` renders it
+  (small SVG subset renderer on WPF) into `assets/app.ico` (16-256 px, PNG frames) and
+  `assets/logo-256.png`; the exe and the tray use that icon.
+- Animations <= 150 ms: window fade + 97%->100% scale (130 ms), new rows fade/slide in with 8 ms
+  stagger (90 ms each, only rows not already shown, so typing does not flicker). Disabled when
+  Windows "Animation effects" is off (`SystemParameters.ClientAreaAnimation`).
+- Shell icons at 48 px from the system image list (sharp at 150-200 %), 32 px fallback,
+  still cached per extension and loaded on a background STA thread.
+- Multi-monitor / DPI: PerMonitorV2 manifest; the window is placed on the monitor under the mouse
+  in physical pixels (two-pass move to absorb DPI changes).
+- Contrast: automated WCAG test over the theme XAML (text, secondary, highlight, chip on panel,
+  hover and selection). The selected row uses a lighter folder color, and the hover tint is 3%
+  white, because the specified #8A8A99 would fall below 4.5:1 on the accent fill / 5% hover.
+- `bench/Snapseek.Bench` started (`query` command against the saved index).
+- 128 tests.
+
+Known issues: multi-monitor placement with mixed DPI could only be tested on a single monitor here.

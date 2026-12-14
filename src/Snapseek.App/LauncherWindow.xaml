@@ -94,7 +94,7 @@
         <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
           <c:HighlightTextBlock Segments="{Binding Segments}" HighlightBrush="{DynamicResource HighlightBrush}"
                                 Foreground="{DynamicResource TextBrush}" FontSize="15" TextTrimming="CharacterEllipsis" />
-          <c:MiddleTrimTextBlock Text="{Binding Folder}" Foreground="{DynamicResource TextSecondaryBrush}"
+          <c:MiddleTrimTextBlock x:Name="FolderText" Text="{Binding Folder}" Foreground="{DynamicResource TextSecondaryBrush}"
                                  FontSize="12" Margin="0,2,0,0" ToolTip="{Binding FullPath}" />
         </StackPanel>
         <TextBlock x:Name="EnterGlyph" Grid.Column="2" Text="↵" FontSize="16" Foreground="{DynamicResource AccentLightBrush}"
@@ -103,13 +103,14 @@
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
           <Setter TargetName="EnterGlyph" Property="Visibility" Value="Visible" />
+          <Setter TargetName="FolderText" Property="Foreground" Value="{DynamicResource SelectedSecondaryBrush}" />
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
   </Window.Resources>
 
   <!-- Outer margin leaves room for the soft shadow. -->
-  <Grid x:Name="Chrome" Margin="24" RenderTransformOrigin="0.5,0.3">
+  <Grid x:Name="Chrome" Margin="24" RenderTransformOrigin="0.5,0.2">
     <Grid.RenderTransform>
       <ScaleTransform x:Name="ChromeScale" ScaleX="1" ScaleY="1" />
     </Grid.RenderTransform>

@@ -11,7 +11,16 @@
     <!-- WFAC010 targets WinForms apps; WPF reads PerMonitorV2 from app.manifest. -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Generated from assets/logo.svg by tools/Snapseek.IconGen. -->
+    <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+    <!-- Inter (SIL OFL 1.1, see Assets/Fonts/Inter-OFL.txt). -->
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <None Include="Assets\Fonts\Inter-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- WPF and WinForms both define common type names; keep WinForms types fully qualified. -->
