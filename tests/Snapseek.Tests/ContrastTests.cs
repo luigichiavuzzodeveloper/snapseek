@@ -99,7 +99,8 @@ public class ContrastTests
             Assert.True(Ratio(c["HighlightBrush"], selected) >= 4.5, $"{theme}: highlight on selection {Ratio(c["HighlightBrush"], selected):F2}");
             Assert.True(Ratio(c["SelectedSecondaryBrush"], selected) >= 4.5, $"{theme}: folder on selection {Ratio(c["SelectedSecondaryBrush"], selected):F2}");
             Assert.True(Ratio(c["ChipTextBrush"], chip) >= 4.5, $"{theme}: chip text {Ratio(c["ChipTextBrush"], chip):F2}");
-            Assert.True(Ratio(c["AccentColor"], panel) >= 3.0, $"{theme}: accent glyphs on panel");
+            Assert.True(Ratio(c["AccentBrush"], panel) >= 3.0, $"{theme}: accent glyphs on panel {Ratio(c["AccentBrush"], panel):F2}");
+            Assert.True(Ratio(c["AccentLightBrush"], selected) >= 3.0, $"{theme}: enter glyph on selection");
         }
     }
 

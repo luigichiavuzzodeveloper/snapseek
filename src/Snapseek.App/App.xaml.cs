@@ -16,12 +16,16 @@ public partial class App : Application
 {
     private const string InstanceMutexName = @"Local\Snapseek.Instance";
     private const string ShowEventName = @"Local\Snapseek.Show";
+    private const string SettingsEventName = @"Local\Snapseek.Settings";
+    public const string SettingsArgument = "--settings";
     public const string BackgroundArgument = "--background";
     public const string VerboseArgument = "--verbose";
 
     private Mutex? _instanceMutex;
     private EventWaitHandle? _showSignal;
     private RegisteredWaitHandle? _showWait;
+    private EventWaitHandle? _settingsSignal;
+    private RegisteredWaitHandle? _settingsWait;
     private FileLog? _log;
     private AppSettings _settings = new();
     private IndexService? _index;
@@ -30,6 +34,9 @@ public partial class App : Application
     private HotkeyManager? _hotkeys;
     private TrayIcon? _tray;
     private LauncherWindow? _launcher;
+    private SettingsWindow? _settingsWindow;
+    private ThemeManager? _themes;
+    private readonly StartupRegistration _startup = new();
 
     internal ILog Log => (ILog?)_log ?? NullLog.Instance;
 
@@ -44,7 +51,7 @@ public partial class App : Application
         _instanceMutex = new Mutex(initiallyOwned: true, InstanceMutexName, out var isFirstInstance);
         if (!isFirstInstance)
         {
-            SignalRunningInstance();
+            SignalRunningInstance(e.Args.Contains(SettingsArgument, StringComparer.OrdinalIgnoreCase) ? SettingsEventName : ShowEventName);
             Shutdown();
             return;
         }
@@ -56,6 +63,9 @@ public partial class App : Application
 
         var firstRun = !File.Exists(AppPaths.SettingsFile);
         _settings = SettingsStore.Load(AppPaths.SettingsFile, _log);
+        _themes = new ThemeManager(this, _log);
+        _themes.Apply(_settings.Theme);
+        SyncStartupRegistration();
 
         var recents = new RecentStore(AppPaths.RecentFile, _log);
         recents.Load();
@@ -72,7 +82,7 @@ public partial class App : Application
 
         _hotkeys = new HotkeyManager();
         _hotkeys.Pressed += (_, _) => _launcher.ToggleLauncher();
-        ApplyHotkey(_settings.HotkeyGesture, notifyOnFailure: true);
+        var hotkeyOk = ApplyHotkey(_settings.HotkeyGesture, notifyOnFailure: true);
 
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) =>
@@ -83,6 +93,9 @@ public partial class App : Application
 
         _liveUpdater = new LiveUpdater(_index, _log);
         _index.StartPeriodicRescan(TimeSpan.FromMinutes(_settings.RescanIntervalMinutes));
+        _settingsSignal = new EventWaitHandle(false, EventResetMode.AutoReset, SettingsEventName);
+        _settingsWait = ThreadPool.RegisterWaitForSingleObject(_settingsSignal, (_, _) => Dispatcher.InvokeAsync(OpenSettings), null, Timeout.Infinite, executeOnlyOnce: false);
+
         _ = _index.StartAsync();
 
         if (firstRun)
@@ -91,7 +104,12 @@ public partial class App : Application
             _tray.ShowNotification(Strings.WelcomeTitle, Strings.Format(nameof(Strings.WelcomeText), _settings.HotkeyGesture));
         }
 
-        if (!e.Args.Contains(BackgroundArgument, StringComparer.OrdinalIgnoreCase))
+        if (!hotkeyOk || e.Args.Contains(SettingsArgument, StringComparer.OrdinalIgnoreCase))
+        {
+            // The shortcut is taken: open the settings with a free alternative proposed.
+            OpenSettings(focusShortcut: !hotkeyOk);
+        }
+        else if (!e.Args.Contains(BackgroundArgument, StringComparer.OrdinalIgnoreCase))
         {
             ShowLauncher();
         }
@@ -102,8 +120,11 @@ public partial class App : Application
         _log?.Info("Snapseek exiting");
         _showWait?.Unregister(null);
         _showSignal?.Dispose();
+        _settingsWait?.Unregister(null);
+        _settingsSignal?.Dispose();
         _hotkeys?.Dispose();
         _tray?.Dispose();
+        _themes?.Dispose();
         _liveUpdater?.Dispose();
 
         // Keep live changes for the next start (the saved index is reloaded before re-scanning).
@@ -119,11 +140,11 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static void SignalRunningInstance()
+    private static void SignalRunningInstance(string eventName)
     {
         try
         {
-            using var signal = EventWaitHandle.OpenExisting(ShowEventName);
+            using var signal = EventWaitHandle.OpenExisting(eventName);
 
             // This new process may take the foreground; pass that right on so the running instance can activate.
             Interop.NativeMethods.AllowSetForegroundWindow(Interop.NativeMethods.ASFW_ANY);
@@ -186,10 +207,146 @@ public partial class App : Application
         _tray.SetToolTip(Strings.Format(nameof(Strings.TrayTooltip), hotkey));
     }
 
-    private void OpenSettings()
+    private void OpenSettings() => OpenSettings(focusShortcut: false);
+
+    private void OpenSettings(bool focusShortcut)
     {
-        // Implemented in the settings phase.
-        ShowLauncher();
+        if (_settingsWindow is not null)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _launcher?.HideLauncher();
+        var startup = _settings.StartWithWindows;
+        try
+        {
+            startup = _startup.IsEnabled(ExecutablePath);
+        }
+        catch (System.Security.SecurityException ex)
+        {
+            Log.Warn("Cannot read the startup registration", ex);
+        }
+
+        var viewModel = new SettingsViewModel(
+            _settings,
+            startup,
+            gesture => _hotkeys?.IsAvailable(gesture) ?? false,
+            () => _hotkeys?.SuggestAlternative())
+        {
+            IndexStats = IndexStatsText(),
+        };
+        var window = new SettingsWindow(viewModel, SuspendHotkey, Rebuild, () => _index?.Recents.Clear());
+        window.Saved += (_, updated) => ApplySettings(updated);
+
+        // Live theme preview; closing restores the saved theme (Cancel reverts the preview).
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.Theme))
+            {
+                _themes?.Apply(viewModel.Theme);
+            }
+        };
+        // Keep the stats current: the window can open while the index is still loading or scanning.
+        EventHandler refreshStats = (_, _) => Dispatcher.InvokeAsync(() => viewModel.IndexStats = IndexStatsText());
+        EventHandler<Snapseek.Core.Indexing.FileIndex> refreshOnReplace = (s, _) => refreshStats(s, EventArgs.Empty);
+        if (_index is not null)
+        {
+            _index.StatusChanged += refreshStats;
+            _index.IndexReplaced += refreshOnReplace;
+        }
+
+        window.Closed += (_, _) =>
+        {
+            if (_index is not null)
+            {
+                _index.StatusChanged -= refreshStats;
+                _index.IndexReplaced -= refreshOnReplace;
+            }
+
+            _settingsWindow = null;
+            _themes?.Apply(_settings.Theme);
+        };
+        if (focusShortcut)
+        {
+            window.FocusShortcut();
+        }
+
+        _settingsWindow = window;
+        window.Show();
+        window.Activate();
+    }
+
+    private string IndexStatsText()
+    {
+        var roots = _index?.Roots ?? Array.Empty<string>();
+        return Strings.Format(nameof(Strings.SettingsIndexStats), _index?.Index.LiveCount ?? 0, string.Join(", ", roots));
+    }
+
+    private static string ExecutablePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Snapseek.exe");
+
+    /// <summary>While the shortcut box is focused the global shortcut is released, so it can be typed.</summary>
+    private void SuspendHotkey(bool suspend)
+    {
+        if (suspend)
+        {
+            _hotkeys?.Unregister();
+        }
+        else if (_hotkeys is { Current: null })
+        {
+            _hotkeys.TryRegister(_settings.HotkeyGesture);
+        }
+    }
+
+    private void ApplySettings(AppSettings updated)
+    {
+        if (_hotkeys is not null && updated.HotkeyGesture != _hotkeys.Current && !ApplyHotkey(updated.HotkeyGesture, notifyOnFailure: true))
+        {
+            // Keep the previous working shortcut.
+            updated.Hotkey = _settings.Hotkey;
+            _hotkeys.TryRegister(_settings.HotkeyGesture);
+        }
+
+        try
+        {
+            _startup.Set(updated.StartWithWindows, ExecutablePath);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            Log.Warn("Cannot update the startup registration", ex);
+        }
+
+        _themes?.Apply(updated.Theme);
+        var rulesChanged = _settings.ToExclusionRules().Fingerprint != updated.ToExclusionRules().Fingerprint;
+        _settings = updated;
+        SaveSettings();
+        if (_index is not null)
+        {
+            _index.StartPeriodicRescan(TimeSpan.FromMinutes(updated.RescanIntervalMinutes));
+            if (rulesChanged)
+            {
+                _ = _index.ApplyRulesAsync(updated.ToExclusionRules());
+            }
+        }
+
+        UpdateTrayToolTip();
+        Log.Info($"Settings saved (shortcut {updated.Hotkey}, theme {updated.Theme}, startup {updated.StartWithWindows})");
+    }
+
+    /// <summary>Keeps the Run entry pointing at this executable (it may have been moved or updated).</summary>
+    private void SyncStartupRegistration()
+    {
+        try
+        {
+            if (_settings.StartWithWindows && !_startup.IsEnabled(ExecutablePath))
+            {
+                _startup.Set(true, ExecutablePath);
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            Log.Warn("Cannot update the startup registration", ex);
+        }
     }
 
     private void Rebuild()

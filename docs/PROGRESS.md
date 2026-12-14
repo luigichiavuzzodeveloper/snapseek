@@ -8,7 +8,7 @@
 | 4. App - launcher | done |
 | 5. Live updates | done |
 | 6. UI polish | done |
-| 7. Settings | todo |
+| 7. Settings | done |
 | 8. Extras | todo |
 | 9. Performance | todo |
 | 10. Distribution | todo |
@@ -114,3 +114,25 @@ Done:
 - 128 tests.
 
 Known issues: multi-monitor placement with mixed DPI could only be tested on a single monitor here.
+
+## Phase 7 - Settings
+Done:
+- `AppSettings` + `SettingsStore` in `%APPDATA%\Snapseek\settings.json` (camelCase JSON, atomic save;
+  a corrupt file is kept as `settings.corrupt.json` and defaults are used).
+- Settings window (tray menu, or `Snapseek.exe --settings`, also from a second instance):
+  shortcut capture box (the global shortcut is released while the box has focus; unavailable
+  combinations are flagged and an alternative is suggested), start with Windows
+  (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `Snapseek` = `"exe" --background`,
+  re-synced at startup if the exe moved), theme Dark / Light / Same as Windows (live preview,
+  Cancel reverts), index stats (refresh while open), excluded folders (paths and any-depth names),
+  include hidden / system, rebuild index, restore defaults, clear recent items.
+- Changing exclusions triggers a background re-index with the new rules; the index fingerprint
+  includes the rules, so a saved index built with other rules is not reused.
+- Light Sonar theme (`Themes/Sonar.Light.xaml`), swapped at runtime by `ThemeManager`; the
+  contrast test covers both themes.
+- If the shortcut cannot be registered at startup, a notification is shown and the settings
+  window opens on the shortcut box with a suggested alternative.
+- `--verbose` switch for debug logging.
+- 134 tests (view model, settings round-trip, startup registration on a test registry key).
+
+Known issues: the Windows "Same as Windows" theme follows the *apps* light/dark setting.
