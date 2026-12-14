@@ -34,3 +34,17 @@ would make full re-scans unnecessary. Reading it needs a volume handle (`\\.\C:`
 administrator rights (or SeManageVolumePrivilege), and Snapseek runs as a normal user (`asInvoker`).
 Options for later: an optional elevated helper service, or reading the journal only when the app
 is started elevated. Until then: saved index + background re-scan at start + watchers + periodic re-scan.
+
+## D6 - WPF software rendering by default
+Measured in phase 9 (docs/PERF.md): with hardware rendering, WPF loads the Direct3D 9 user-mode
+GPU driver into the process. On the test PC that added 26 driver threads and about 60 MB of private
+memory to an app that otherwise idles at 83 MB. The launcher is a small window with a few short
+(<= 150 ms) animations, so `RenderOptions.ProcessRenderMode = SoftwareOnly` is set at startup. It
+looks the same (checked with screenshots). `Snapseek.exe --gpu` restores hardware rendering, for
+example if animations stutter on a very large or high-DPI screen.
+
+## D7 - Benchmarks with a Stopwatch harness, not BenchmarkDotNet
+`bench/Snapseek.Bench` times `SearchEngine.Search` directly: 3 warm-up runs, 30 timed runs, median /
+p95 / max, plus GC counts and allocations. It also reports memory and save/load times of a
+2,000,000-entry synthetic index. BenchmarkDotNet would add a package and its dependencies to the
+solution for little benefit at millisecond scale. The spec allows either.

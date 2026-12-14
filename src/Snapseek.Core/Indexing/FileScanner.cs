@@ -53,16 +53,23 @@ public sealed class FileScanner
 
     /// <summary>
     /// Scans several roots (one background-priority thread each) and merges them into one index.
+    /// <paramref name="sizeHint"/> (e.g. the previous index size) pre-sizes the result to avoid regrowth.
     /// </summary>
-    public FileIndex ScanRoots(IReadOnlyList<string> roots, IProgress<ScanProgress>? progress = null, CancellationToken cancellation = default, bool lowPriority = true)
+    public FileIndex ScanRoots(
+        IReadOnlyList<string> roots,
+        IProgress<ScanProgress>? progress = null,
+        CancellationToken cancellation = default,
+        bool lowPriority = true,
+        (int Entries, int Chars)? sizeHint = null)
     {
+        var singleHint = roots.Count == 1 ? sizeHint : null;
         var counter = new ProgressCounter(progress);
         var tasks = roots
             .Select(root => Task.Factory.StartNew(
                 () =>
                 {
                     using var mode = lowPriority ? BackgroundMode.Enter() : null;
-                    return ScanRoot(root, counter, cancellation);
+                    return ScanRoot(root, counter, cancellation, singleHint);
                 },
                 cancellation,
                 TaskCreationOptions.LongRunning,
@@ -81,10 +88,11 @@ public sealed class FileScanner
         var results = tasks.Select(t => t.Result).ToArray();
         if (results.Length == 1)
         {
+            results[0].TrimExcess();
             return results[0];
         }
 
-        var merged = new FileIndex();
+        var merged = sizeHint is { } hint ? new FileIndex(hint.Entries, hint.Chars) : new FileIndex();
         foreach (var part in results)
         {
             merged.CopyTreesFrom(part, part.Roots);
@@ -97,13 +105,13 @@ public sealed class FileScanner
     /// <summary>Scans one folder tree into a new index whose single root is <paramref name="rootPath"/>.</summary>
     public FileIndex ScanRoot(string rootPath, IProgress<ScanProgress>? progress = null, CancellationToken cancellation = default)
     {
-        return ScanRoot(rootPath, new ProgressCounter(progress), cancellation);
+        return ScanRoot(rootPath, new ProgressCounter(progress), cancellation, null);
     }
 
-    private FileIndex ScanRoot(string rootPath, ProgressCounter counter, CancellationToken cancellation)
+    private FileIndex ScanRoot(string rootPath, ProgressCounter counter, CancellationToken cancellation, (int Entries, int Chars)? sizeHint)
     {
         var stopwatch = Stopwatch.StartNew();
-        var index = new FileIndex();
+        var index = sizeHint is { } hint ? new FileIndex(hint.Entries, hint.Chars) : new FileIndex();
         var enumerationRoot = rootPath.EndsWith(':') ? rootPath + "\\" : rootPath;
         var rootModified = 0u;
         try

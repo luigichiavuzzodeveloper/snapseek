@@ -26,8 +26,9 @@ internal readonly struct SearchContext
 /// </summary>
 public static class SearchEngine
 {
-    private const int MinEntriesPerPartition = 64 * 1024;
+    private const int MinEntriesPerPartition = 16 * 1024;
     private const EntryFlags Skipped = EntryFlags.Deleted | EntryFlags.Root;
+    private const int PartsPerWorker = 4;
 
     public static SearchResponse Search(FileIndex index, SearchQuery query, SearchOptions? options = null, CancellationToken cancellation = default)
     {
@@ -188,9 +189,13 @@ public static class SearchEngine
         return low;
     }
 
+    /// <summary>
+    /// Up to 4 parts per worker: if one pool thread starts late (or runs on a slower core), the others
+    /// take its share instead of the whole search waiting for it.
+    /// </summary>
     private static (int Start, int End)[] Partition(int count, int maxDegree)
     {
-        var parts = Math.Clamp(count / MinEntriesPerPartition, 1, Math.Max(1, maxDegree));
+        var parts = Math.Clamp(count / MinEntriesPerPartition, 1, maxDegree <= 1 ? 1 : maxDegree * PartsPerWorker);
         var result = new (int, int)[parts];
         for (var i = 0; i < parts; i++)
         {

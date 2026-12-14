@@ -76,15 +76,18 @@ internal static class Scoring
             return -1;
         }
 
-        // Greedy left-to-right subsequence: cheap rejection for most names.
-        int ti = 0, first = -1, last = -1, wordStarts = 0;
-        for (var i = 0; i < folded.Length && ti < token.Length; i++)
+        // Greedy left-to-right subsequence: cheap rejection for most names. Each step jumps to the
+        // next occurrence of the next letter with a vectorized IndexOf instead of testing every char.
+        int first = -1, last = -1, wordStarts = 0, from = 0;
+        for (var ti = 0; ti < token.Length; ti++)
         {
-            if (folded[i] != token[ti])
+            var relative = folded[from..].IndexOf(token[ti]);
+            if (relative < 0)
             {
-                continue;
+                return -1;
             }
 
+            var i = from + relative;
             if (first < 0)
             {
                 first = i;
@@ -101,12 +104,7 @@ internal static class Scoring
                 positions[ti] = i;
             }
 
-            ti++;
-        }
-
-        if (ti < token.Length)
-        {
-            return -1;
+            from = i + 1;
         }
 
         // Preferred alignment: every letter on a word start ("set" -> SearchEngineTests).

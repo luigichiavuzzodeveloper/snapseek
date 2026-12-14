@@ -173,7 +173,12 @@ public sealed class IndexService : IDisposable
         try
         {
             var scanner = new FileScanner(rules, _log);
-            var fresh = scanner.ScanRoots(roots, new InlineProgress(p => ScanProgress = p.Entries), token, _options.LowPriority);
+            // Pre-size from the current index (+3%) so a re-scan does not regrow its arrays.
+            var current = Index;
+            var hint = current.TotalCount > 0
+                ? ((int)Math.Min(Array.MaxLength, current.TotalCount * 1.03), (int)Math.Min(Array.MaxLength, current.CharCount * 1.03))
+                : ((int, int)?)null;
+            var fresh = scanner.ScanRoots(roots, new InlineProgress(p => ScanProgress = p.Entries), token, _options.LowPriority, hint);
             _log.Info($"Full scan of {roots.Count} root(s): {fresh.LiveCount:N0} entries in {stopwatch.Elapsed.TotalSeconds:F1}s");
 
             Replace(fresh);

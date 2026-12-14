@@ -29,14 +29,14 @@ public sealed class FileIndex
     private const int InitialEntries = 1024;
     private const int InitialChars = 16 * 1024;
 
-    internal int[] NameOffsets = new int[InitialEntries];
-    internal ushort[] NameLengths = new ushort[InitialEntries];
-    internal int[] Parents = new int[InitialEntries];
-    internal EntryFlags[] Flags = new EntryFlags[InitialEntries];
-    internal uint[] Modified = new uint[InitialEntries];
-    internal ushort[] PathLengths = new ushort[InitialEntries];
-    internal char[] Names = new char[InitialChars];
-    internal char[] Folded = new char[InitialChars];
+    internal int[] NameOffsets;
+    internal ushort[] NameLengths;
+    internal int[] Parents;
+    internal EntryFlags[] Flags;
+    internal uint[] Modified;
+    internal ushort[] PathLengths;
+    internal char[] Names;
+    internal char[] Folded;
     internal int Count;
     internal int CharCount;
 
@@ -45,6 +45,26 @@ public sealed class FileIndex
     private readonly List<int> _roots = new();
     private int _openParent = -1;
     private int _openStart;
+
+    public FileIndex()
+        : this(InitialEntries, InitialChars)
+    {
+    }
+
+    /// <summary>Creates an index pre-sized for a bulk build (e.g. a re-scan sized from the previous index).</summary>
+    public FileIndex(int entryCapacity, int charCapacity)
+    {
+        entryCapacity = Math.Max(entryCapacity, 16);
+        charCapacity = Math.Max(charCapacity, 256);
+        NameOffsets = new int[entryCapacity];
+        NameLengths = new ushort[entryCapacity];
+        Parents = new int[entryCapacity];
+        Flags = new EntryFlags[entryCapacity];
+        Modified = new uint[entryCapacity];
+        PathLengths = new ushort[entryCapacity];
+        Names = new char[charCapacity];
+        Folded = new char[charCapacity];
+    }
 
     public ReaderWriterLockSlim Lock { get; } = new(LockRecursionPolicy.NoRecursion);
 
@@ -449,7 +469,7 @@ public sealed class FileIndex
             return;
         }
 
-        var size = Math.Max(required, NameOffsets.Length * 2);
+        var size = Math.Max(required, Grow(NameOffsets.Length));
         Array.Resize(ref NameOffsets, size);
         Array.Resize(ref NameLengths, size);
         Array.Resize(ref Parents, size);
@@ -465,22 +485,40 @@ public sealed class FileIndex
             return;
         }
 
-        var size = Math.Max(required, Names.Length * 2);
+        var size = Math.Max(required, Grow(Names.Length));
         Array.Resize(ref Names, size);
         Array.Resize(ref Folded, size);
     }
 
-    /// <summary>Releases unused array capacity (call after a bulk build).</summary>
+    /// <summary>
+    /// Doubles small arrays; large ones grow by a quarter, so a live addition to a big trimmed index
+    /// does not allocate twice its size.
+    /// </summary>
+    private static int Grow(int length) =>
+        (int)Math.Min(Array.MaxLength, length < 1 << 20 ? length * 2L : length + (length / 4L));
+
+    /// <summary>
+    /// Releases unused array capacity (call after a bulk build), keeping ~1/64 headroom for live additions.
+    /// </summary>
     public void TrimExcess()
     {
-        Array.Resize(ref NameOffsets, Math.Max(Count, 1));
-        Array.Resize(ref NameLengths, Math.Max(Count, 1));
-        Array.Resize(ref Parents, Math.Max(Count, 1));
-        Array.Resize(ref Flags, Math.Max(Count, 1));
-        Array.Resize(ref Modified, Math.Max(Count, 1));
-        Array.Resize(ref PathLengths, Math.Max(Count, 1));
-        Array.Resize(ref Names, Math.Max(CharCount, 1));
-        Array.Resize(ref Folded, Math.Max(CharCount, 1));
+        var entries = Count + (Count / 64) + 64;
+        var chars = CharCount + (CharCount / 64) + 1024;
+        if (NameOffsets.Length > entries)
+        {
+            Array.Resize(ref NameOffsets, entries);
+            Array.Resize(ref NameLengths, entries);
+            Array.Resize(ref Parents, entries);
+            Array.Resize(ref Flags, entries);
+            Array.Resize(ref Modified, entries);
+            Array.Resize(ref PathLengths, entries);
+        }
+
+        if (Names.Length > chars)
+        {
+            Array.Resize(ref Names, chars);
+            Array.Resize(ref Folded, chars);
+        }
     }
 
     // ---- Bulk operations -----------------------------------------------------------------

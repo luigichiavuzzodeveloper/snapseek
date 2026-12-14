@@ -20,6 +20,7 @@ public partial class App : Application
     public const string SettingsArgument = "--settings";
     public const string BackgroundArgument = "--background";
     public const string VerboseArgument = "--verbose";
+    public const string GpuArgument = "--gpu";
 
     private Mutex? _instanceMutex;
     private EventWaitHandle? _showSignal;
@@ -56,10 +57,22 @@ public partial class App : Application
             return;
         }
 
+        // Software rendering: the launcher is small and mostly static, and the Direct3D path loads the
+        // GPU driver into the process (measured: +26 driver threads, about +100 MB private memory).
+        // See docs/PERF.md and DECISIONS.md D6.
+        if (!e.Args.Contains(GpuArgument, StringComparer.OrdinalIgnoreCase))
+        {
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+        }
+
         var verbose = e.Args.Contains(VerboseArgument, StringComparer.OrdinalIgnoreCase);
         _log = new FileLog(AppPaths.LogDirectory, verbose ? LogLevel.Debug : LogLevel.Info);
         HookUnhandledExceptions();
         _log.Info($"Snapseek {Version} starting ({Environment.OSVersion}, {Environment.ProcessorCount} CPUs)");
+        if (verbose)
+        {
+            _log.Debug($"Memory at start: {MemoryReport.Describe()}");
+        }
 
         var firstRun = !File.Exists(AppPaths.SettingsFile);
         _settings = SettingsStore.Load(AppPaths.SettingsFile, _log);
@@ -95,6 +108,12 @@ public partial class App : Application
         _index.StartPeriodicRescan(TimeSpan.FromMinutes(_settings.RescanIntervalMinutes));
         _settingsSignal = new EventWaitHandle(false, EventResetMode.AutoReset, SettingsEventName);
         _settingsWait = ThreadPool.RegisterWaitForSingleObject(_settingsSignal, (_, _) => Dispatcher.InvokeAsync(OpenSettings), null, Timeout.Infinite, executeOnlyOnce: false);
+
+        if (verbose)
+        {
+            Log.Debug($"Memory after UI setup: {MemoryReport.Describe()}");
+            _index.IndexReplaced += (_, index) => Log.Debug($"Memory after index swap ({index.LiveCount:N0} entries): {MemoryReport.Describe()}");
+        }
 
         _ = _index.StartAsync();
 

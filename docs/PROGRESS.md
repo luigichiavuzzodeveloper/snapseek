@@ -10,7 +10,7 @@
 | 6. UI polish | done |
 | 7. Settings | done |
 | 8. Extras | done |
-| 9. Performance | todo |
+| 9. Performance | done |
 | 10. Distribution | todo |
 
 ## Phase 1 - Skeleton
@@ -153,3 +153,24 @@ Done:
 - 141 tests.
 
 Known issues: none new.
+
+## Phase 9 - Performance
+Done (all numbers in docs/PERF.md are measured):
+- `bench/Snapseek.Bench`: `synthetic` (2,000,000-entry index: memory, save/load, search latency
+  median/p95), `query`, `stats`, `scan`, `service` (the app's index pipeline without UI).
+- 2M entries: 99.6 bytes per entry; `index.bin` 108.9 MB; load 81-109 ms; typing a word costs
+  about 3 ms per keystroke; the worst query measured is `a` (1.2M matches) at a 17 ms median.
+- App memory: the GPU driver loaded by WPF hardware rendering was the largest cost. Software
+  rendering is now the default (D6, `--gpu` to switch back): private 142 -> 83 MB, 51 -> 25 threads.
+- Index arrays: single-drive scans are now trimmed (they kept 2x growth slack), re-scans are
+  pre-sized from the previous index, and large arrays grow by 25%: real index 18.4 -> 10.7 MB.
+- Search: vectorized fuzzy pre-check and finer parallel partitions; real-index queries are
+  2-5x faster (fuzzy `sttngs` 11.5 -> 3.4 ms).
+- Startup: searchable about 350 ms after process start; background re-scan done by about 800 ms;
+  idle CPU at most 0.1% of one core.
+- `--verbose` logs a memory snapshot at startup and after each index swap.
+- 144 tests.
+
+Known issues: on the hybrid test CPU, parallel search latency varies between runs (some p95 values
+double in a single run; no GC involved). The first launcher show costs about 1.4 s of CPU (JIT,
+shell icons); ReadyToRun is evaluated in phase 10.

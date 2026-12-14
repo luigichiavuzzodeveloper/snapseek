@@ -105,4 +105,65 @@ public class FileIndexTests
         Assert.Equal(value, TimeStamp.ToDateTime(TimeStamp.FromDateTime(value)));
         Assert.Equal(0u, TimeStamp.FromDateTime(new DateTime(1960, 1, 1, 0, 0, 0, DateTimeKind.Utc)));
     }
+
+    [Fact]
+    public void TrimKeepsDataAndSmallHeadroom()
+    {
+        var index = new FileIndex();
+        var root = index.AddRoot("C:");
+        index.BeginChildren(root);
+        for (var i = 0; i < 5000; i++)
+        {
+            index.AddEntry(root, $"file{i}.txt", false, 0);
+        }
+
+        index.EndChildren();
+        index.TrimExcess();
+
+        Assert.InRange(index.NameOffsets.Length, index.TotalCount, index.TotalCount + (index.TotalCount / 64) + 64);
+        Assert.InRange(index.Names.Length, index.CharCount, index.CharCount + (index.CharCount / 64) + 1024);
+        Assert.Equal(@"C:\file4999.txt", index.GetFullPath(index.FindPath(@"C:\file4999.txt")));
+
+        // A live addition after trimming still works.
+        var added = index.AddEntry(root, "late.txt", false, 0);
+        Assert.Equal(@"C:\late.txt", index.GetFullPath(added));
+    }
+
+    [Fact]
+    public void PresizedIndexDoesNotRegrow()
+    {
+        var index = new FileIndex(3000, 45_000); // 2500 names x 16 chars + root
+        var entries = index.NameOffsets;
+        var chars = index.Names;
+        var root = index.AddRoot("D:");
+        index.BeginChildren(root);
+        for (var i = 0; i < 2500; i++)
+        {
+            index.AddEntry(root, $"photo_{i:D5}.jpg", false, 0);
+        }
+
+        index.EndChildren();
+
+        Assert.Same(entries, index.NameOffsets);
+        Assert.Same(chars, index.Names);
+        Assert.Equal(2501, index.LiveCount);
+    }
+
+    [Fact]
+    public void LargeArraysGrowByAQuarter()
+    {
+        var index = new FileIndex(1 << 21, 1024);
+        var root = index.AddRoot("E:");
+        index.BeginChildren(root);
+        for (var i = 1; i < 1 << 21; i++)
+        {
+            index.AddEntry(root, "a", false, 0);
+        }
+
+        index.EndChildren();
+        Assert.Equal(1 << 21, index.NameOffsets.Length);
+
+        index.AddEntry(root, "b", false, 0);
+        Assert.Equal((1 << 21) + (1 << 19), index.NameOffsets.Length);
+    }
 }
