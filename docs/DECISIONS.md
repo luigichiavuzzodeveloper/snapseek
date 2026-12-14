@@ -48,3 +48,29 @@ example if animations stutter on a very large or high-DPI screen.
 p95 / max, plus GC counts and allocations. It also reports memory and save/load times of a
 2,000,000-entry synthetic index. BenchmarkDotNet would add a package and its dependencies to the
 solution for little benefit at millisecond scale. The spec allows either.
+
+## D8 - Installer: Inno Setup (per-user), not MSIX
+`installer/Snapseek.iss`, built by `build/release.ps1` when Inno Setup 6 is installed.
+- Installs for the current user only (`PrivilegesRequired=lowest`, `%LOCALAPPDATA%\Programs\Snapseek`):
+  no administrator prompt, and it matches Snapseek running as a normal user.
+- "Start with Windows" stays the plain `HKCU\...\Run` value the app manages from its settings. The
+  installer offers the same value as an option and removes it on uninstall.
+- Uninstall removes the program, the index and the logs (rebuildable caches). Settings and recent
+  items are kept.
+- MSIX was not chosen: installing it needs a trusted code-signing certificate (or sideloading
+  setup), autostart would need the MSIX `StartupTask` extension instead of the Run key, and
+  writes to the registry and AppData are virtualized. That makes the app's simple, documented file
+  and registry locations harder to reason about.
+- Inno Setup is not installed on the development PC, so the script has not been compiled here.
+  The release script reports this and still produces the portable zip.
+
+## D9 - Release layout: single-file exe + WPF native libraries, ReadyToRun, no compression
+Measured in phase 10 (docs/PERF.md):
+- Bundling WPF's native libraries (`IncludeNativeLibrariesForSelfExtract`) makes every start
+  extract them to `%TEMP%\.net\Snapseek\<hash>`. That writes outside Snapseek's own folders (against
+  the project rules) and costs time. The five native DLLs (about 8 MB) therefore sit next to
+  `Snapseek.exe`, and everything managed is inside the exe.
+- Single-file compression shrinks the exe from 148 to 68 MB, but every start decompresses the
+  assemblies into memory: private memory 88 -> 200 MB. Rejected. The zip download is compressed anyway.
+- ReadyToRun adds 8 MB and lowers the CPU of the first search window show by 4-14%. Kept.
+- Trimming is not supported by WPF.

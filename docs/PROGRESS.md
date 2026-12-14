@@ -11,7 +11,7 @@
 | 7. Settings | done |
 | 8. Extras | done |
 | 9. Performance | done |
-| 10. Distribution | todo |
+| 10. Distribution | done |
 
 ## Phase 1 - Skeleton
 Done: `Snapseek.sln` with Snapseek.Core (warnings as errors), Snapseek.App (WPF, PerMonitorV2
@@ -174,3 +174,90 @@ Done (all numbers in docs/PERF.md are measured):
 Known issues: on the hybrid test CPU, parallel search latency varies between runs (some p95 values
 double in a single run; no GC involved). The first launcher show costs about 1.4 s of CPU (JIT,
 shell icons); ReadyToRun is evaluated in phase 10.
+
+## Phase 10 - Distribution
+Done:
+- `src/Snapseek.App/Properties/PublishProfiles/win-x64.pubxml`: self-contained, single-file,
+  ReadyToRun, win-x64. WPF's five native DLLs stay next to the exe, so nothing is extracted to
+  %TEMP% (D9).
+- `build/release.ps1`: build, test, publish, portable zip (exe + native DLLs + LICENSE, README,
+  CHANGELOG, Inter licence), installer when Inno Setup 6 is present, `SHA256SUMS.txt`. Output in
+  `artifacts\release`. Nothing is uploaded.
+- `installer/Snapseek.iss`: per-user Inno Setup installer with an optional "start when I sign in"
+  task; it closes a running Snapseek and removes the Run value, index and logs on uninstall (D8).
+- README ready for GitHub (features, install, shortcuts, settings and data locations, command-line
+  options, building, license, credits), `CHANGELOG.md` (1.0.0), screenshot placeholders
+  (`docs/screenshots/README.md`).
+- Release build measured (docs/PERF.md): searchable about 1.0-1.1 s after start, 87-89 MB private.
+  The portable zip is 62.8 MB.
+- The portable zip was checked: extracted to a temporary folder, it starts, loads the index and
+  writes nothing to %TEMP%.
+
+Known issues: Inno Setup is not installed on the development PC, so the installer script has not
+been compiled or run here. The exe is not code-signed (see "Next steps").
+
+---
+
+# Final summary
+
+## How to start Snapseek
+
+- **From a release**: run `.\build\release.ps1` (add `-NoInstaller` without Inno Setup), then unzip
+  `artifacts\release\Snapseek-1.0.0-win-x64-portable.zip` anywhere and run `Snapseek.exe`, or run
+  the setup exe if it was built. No .NET installation is needed on the target PC.
+- **From source**: `. .\build\dev-env.ps1` (repo-local SDK, optional), then
+  `dotnet run -c Release --project src/Snapseek.App`.
+- The first start indexes all fixed drives in the background and shows a notification. Press
+  **Alt + Space** to open the search window. The tray icon menu has Settings and Exit.
+- Options: `--background` (tray only), `--settings`, `--verbose` (debug log with memory snapshots),
+  `--gpu` (hardware rendering). The log is in `%LOCALAPPDATA%\Snapseek\logs`.
+
+## What to test by hand
+
+1. Alt + Space from different apps (browser, Explorer, an elevated window, a full-screen app).
+   The window should appear on the monitor with the mouse, focused, with the caret in the search box.
+2. Type: results update on every key; matched letters are highlighted; long paths are shortened in
+   the middle; `projects\` prefers folders; `qrtly`-style letters find `quarterly`; accents ignored.
+3. Up/Down (wraps), Page Up/Down, Ctrl + Home/End, mouse click, Enter (opens with the default
+   app), Ctrl + Enter (Explorer with the item selected), Ctrl + C (footer shows "Path copied";
+   paste somewhere), Esc, click outside the window (it hides).
+4. Empty search box shows recent items; an item opened several times rises in searches.
+5. Create, rename and delete files and folders in Explorer: Snapseek should follow within a second.
+   Copy a large folder in: its contents should appear.
+6. Settings: change the shortcut (try one in use, e.g. a shortcut of another app), switch the
+   theme (live preview; Cancel reverts), add and remove an excluded folder (the index is rebuilt),
+   include hidden files, "Start with Windows" then sign out and in again.
+7. Windows "Animation effects" off: no animations. Narrator: results and selection are announced.
+   Dark and light theme readability.
+8. **Multi-monitor and mixed DPI** (100% + 150/200%): position and sharpness on each monitor. This
+   could only be tested on one monitor here.
+9. The installer (once built with Inno Setup): install without admin rights, start-at-sign-in
+   option, update over a running instance, uninstall (Run value, index and logs removed).
+10. The portable zip on a clean PC without .NET; SmartScreen behavior for an unsigned exe.
+
+## Known limits
+
+- Only fixed drives are indexed (no USB sticks, network shares or cloud-only roots).
+- Changes made while Snapseek is not running are found by the re-scan at start (about 0.5-4 s for
+  100K files), not by the NTFS USN journal (needs administrator rights, D5).
+- Modification times are refreshed by re-scans only (every 120 minutes by default, D4).
+- Memory is about 100 bytes per indexed entry (2 million files take about 190 MB).
+- The self-contained exe spends about 0.8 s before `Main` at start (cause not identified, PERF.md).
+- Search latency on the hybrid test CPU varies between runs (p95 occasionally doubles).
+- Software rendering is the default (D6). `--gpu` exists if animations stutter on a very large
+  screen.
+- Not tested here: multi-monitor with mixed DPI, the Inno Setup installer, Windows 10.
+- The exe and the installer are not code-signed, so Windows SmartScreen may warn on first run.
+- Alt + Space replaces Windows' "window menu" shortcut while Snapseek runs (by design, as specified;
+  another shortcut can be chosen).
+
+## Recommended next steps
+
+1. Add real screenshots (`docs/screenshots/`) and build and test the installer with Inno Setup 6.
+2. Sign the exe and installer with a code-signing certificate (avoids SmartScreen warnings).
+3. Optional NTFS USN journal support when running elevated or through a small helper service (D5).
+4. Store original names only when they differ from the folded copy (about 17% less index memory,
+   PERF.md).
+5. Investigate the 0.8 s single-file startup delay with an ETW trace.
+6. Translations: all UI text is in `Strings.resx`.
+7. Optional: a winget manifest once releases are published.

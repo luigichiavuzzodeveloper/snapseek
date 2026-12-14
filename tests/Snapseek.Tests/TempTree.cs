@@ -55,18 +55,28 @@ internal sealed class TempTree : IDisposable
 
     public void Dispose()
     {
-        try
+        // A file system watcher that was just disposed can hold the folder for a moment: retry briefly.
+        for (var attempt = 1; ; attempt++)
         {
-            // Junctions are removed as links: Directory.Delete(recursive) does not follow them.
-            Directory.Delete(Root, recursive: true);
-        }
-        catch (IOException ex)
-        {
-            Debug.WriteLine($"Could not clean {Root}: {ex.Message}");
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            Debug.WriteLine($"Could not clean {Root}: {ex.Message}");
+            try
+            {
+                // Junctions are removed as links: Directory.Delete(recursive) does not follow them.
+                if (Directory.Exists(Root))
+                {
+                    Directory.Delete(Root, recursive: true);
+                }
+
+                return;
+            }
+            catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && attempt < 10)
+            {
+                Thread.Sleep(50);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Debug.WriteLine($"Could not clean {Root}: {ex.Message}");
+                return;
+            }
         }
     }
 }

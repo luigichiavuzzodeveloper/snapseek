@@ -142,10 +142,31 @@ Release build, started with `--background`, saved index present (101,662 entries
 | Trim / pre-size / 25% growth for large index arrays | real index arrays 18.4 -> 10.7 MB |
 | Fuzzy pre-check jumps with vectorized `IndexOf`, plus parallel search from 16K entries (was 64K, so the 101K-entry real index ran on one thread) with 4 parts per worker | measured together on the real index: `a` 7.1 -> 2.6 ms, fuzzy `sttngs` 11.5 -> 3.4 ms, `zzqx` 9.1 -> 1.9 ms |
 
+## Release build (phase 10)
+
+Self-contained win-x64 publish (sizes in MiB). Each line is 3 runs with `--background`, measured 30 s after start.
+
+| Variant | Exe size | Searchable after | Private | Working set |
+|---|---:|---:|---:|---:|
+| Framework-dependent (development build, needs .NET 8 installed) | 1.6 MB (exe + 2 dlls) | 363-680 ms | 83 MB | 143-144 MB |
+| Single file, ReadyToRun, native libraries bundled | 156 MB | 421-1082 ms | 88 MB | 152-153 MB |
+| Single file, ReadyToRun, compressed | 68 MB | 973-1060 ms | 200-201 MB | 264-268 MB |
+| Single file, JIT, compressed | 64 MB | 957-979 ms | 156-157 MB | 268-269 MB |
+| **Chosen: single file, ReadyToRun, native libraries beside the exe** | **148 MB + 8 MB DLLs** | **1036-1140 ms** | **87-89 MB** | **151-153 MB** |
+
+- Portable zip: 62.8 MB.
+- In the single-file builds, about 0.8 s passes between process start and the app's first log line.
+  The framework-dependent build takes about 0.13 s. This delay is not caused by extracting native
+  libraries (removed, and it is still there) or by ReadyToRun (the JIT build has it too). Its cause
+  was not identified. On one run, the first start of a newly written exe did not have it.
+- CPU for the first show of the search window plus typing `report`: 1.19-1.34 s with ReadyToRun,
+  1.38-1.39 s for the JIT build. Most of it is shell icon extraction and the first render, not JIT.
+
 ## Measured opportunities (not done)
 
 - **Store original names only when they differ from the folded copy.** On the real index, 62.5% of
   names (52.4% of characters) do not change when folded. The saving would be about 18 bytes per
   entry (about 17%), but the core layout and `index.bin` would change. Left for later.
-- **ReadyToRun** publishing should cut the 1.4 s of first-use JIT CPU. Phase 10 measures it.
+- **Startup delay of the single-file exe** (about 0.8 s before `Main`, see above): find the cause,
+  for example with a startup ETW trace.
 - **USN journal** for faster startup re-scans on NTFS (DECISIONS D5).
