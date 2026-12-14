@@ -510,6 +510,31 @@ public sealed class FileIndex
             queue.Enqueue((root, newRoot));
         }
 
+        CopyBreadthFirst(source, queue);
+    }
+
+    /// <summary>
+    /// Copies everything below <paramref name="sourceDirectory"/> of <paramref name="source"/> under
+    /// <paramref name="targetDirectory"/> of this index (used to apply a re-scanned subtree).
+    /// </summary>
+    public void GraftChildren(FileIndex source, int sourceDirectory, int targetDirectory)
+    {
+        var queue = new Queue<(int Source, int Target)>();
+        queue.Enqueue((sourceDirectory, targetDirectory));
+        CopyBreadthFirst(source, queue);
+    }
+
+    /// <summary>Removes every live child of a directory (the directory itself stays).</summary>
+    public void RemoveChildren(int directory)
+    {
+        foreach (var child in EnumerateChildren(directory).ToArray())
+        {
+            Remove(child);
+        }
+    }
+
+    private void CopyBreadthFirst(FileIndex source, Queue<(int Source, int Target)> queue)
+    {
         while (queue.Count > 0)
         {
             var (from, to) = queue.Dequeue();

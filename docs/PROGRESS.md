@@ -4,7 +4,7 @@
 |---|---|
 | 1. Skeleton | done |
 | 2. Core - search | done |
-| 3. Core - indexing | todo |
+| 3. Core - indexing | done |
 | 4. App - launcher | todo |
 | 5. Live updates | todo |
 | 6. UI polish | todo |
@@ -34,3 +34,21 @@ Done:
   Unicode incl. surrogate pairs, ranking, limits, cancellation, parallel = sequential).
 
 Known issues: tokens containing an inner path separator are matched literally against names.
+
+## Phase 3 - Core: indexing
+Done:
+- `FileScanner`: breadth-first walk with `FileSystemEnumerable` (no string per file: names are copied
+  straight from the OS buffer into the index), one background-mode thread per root
+  (`THREAD_MODE_BACKGROUND_BEGIN`: low CPU and I/O priority), inaccessible folders skipped and counted,
+  junctions/symlinks listed but not entered (cloud placeholders are entered), progress reports.
+- `ExclusionRules`: absolute folders (`%SystemRoot%`), relative sequences (`AppData\Local\Temp`),
+  folder names (`$Recycle.Bin`, `System Volume Information`, `node_modules`, `.git`, `obj`, `bin`),
+  hidden/system attributes; a fingerprint stored with the index.
+- `IndexStore`: versioned binary format with header/trailer, atomic temp-file + move, structural
+  validation on load (no cycles, ranges consistent), compaction before save.
+- `FileLog`: rotating local log written on a background thread.
+- Tests on temporary folders: recursion, timestamps, exclusions, hidden files, junction loops,
+  access-denied folders, cancellation, multi-root merge, persistence round trip, version/truncation/
+  corruption rejection, log rotation (86 tests total).
+
+Known issues: none.
