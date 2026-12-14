@@ -115,8 +115,9 @@ public sealed class ExclusionRules
     }
 
     /// <summary>
-    /// True when <paramref name="path"/> lies in or below an excluded folder. Only the part of the path
-    /// below <paramref name="root"/> is checked against folder names, so a root chosen by the user is honoured.
+    /// True when <paramref name="path"/> lies in or below an excluded folder. Relative rules and folder
+    /// names are only checked on the part of the path below <paramref name="root"/>, so a root chosen
+    /// by the user (even one inside e.g. AppData\Local\Temp) is honoured.
     /// </summary>
     public bool IsPathExcluded(string path, string root)
     {
@@ -130,23 +131,24 @@ public sealed class ExclusionRules
             }
         }
 
+        var trimmedRoot = root.TrimEnd('\\');
+        var below = path.StartsWith(trimmedRoot, StringComparison.OrdinalIgnoreCase) ? path[trimmedRoot.Length..] : path;
         foreach (var relative in _relative)
         {
-            var at = path.IndexOf('\\' + relative, StringComparison.OrdinalIgnoreCase);
+            var at = below.IndexOf('\\' + relative, StringComparison.OrdinalIgnoreCase);
             while (at >= 0)
             {
                 var end = at + 1 + relative.Length;
-                if (end == path.Length || path[end] == '\\')
+                if (end == below.Length || below[end] == '\\')
                 {
                     return true;
                 }
 
-                at = path.IndexOf('\\' + relative, at + 1, StringComparison.OrdinalIgnoreCase);
+                at = below.IndexOf('\\' + relative, at + 1, StringComparison.OrdinalIgnoreCase);
             }
         }
 
-        var start = path.StartsWith(root.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) ? root.TrimEnd('\\').Length : 0;
-        foreach (var part in path[start..].Split('\\', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var part in below.Split('\\', StringSplitOptions.RemoveEmptyEntries))
         {
             if (_names.Contains(part))
             {

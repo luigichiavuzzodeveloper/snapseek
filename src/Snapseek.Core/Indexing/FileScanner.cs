@@ -16,11 +16,14 @@ public sealed class FileScanner
 
     private readonly ExclusionRules _rules;
     private readonly ILog _log;
+    private readonly LogLevel _summaryLevel;
 
-    public FileScanner(ExclusionRules rules, ILog? log = null)
+    /// <param name="summaryLevel">Level of the per-root summary line (live updates use Debug to stay quiet).</param>
+    public FileScanner(ExclusionRules rules, ILog? log = null, LogLevel summaryLevel = LogLevel.Info)
     {
         _rules = rules;
         _log = log ?? NullLog.Instance;
+        _summaryLevel = summaryLevel;
     }
 
     public ExclusionRules Rules => _rules;
@@ -153,7 +156,7 @@ public sealed class FileScanner
             }
         }
 
-        _log.Info($"Scanned {enumerationRoot}: {index.TotalCount:N0} entries in {stopwatch.Elapsed.TotalSeconds:F1}s, {skipped} folders skipped");
+        _log.Write(_summaryLevel, $"Scanned {enumerationRoot}: {index.TotalCount:N0} entries in {stopwatch.Elapsed.TotalSeconds:F1}s, {skipped} folders skipped");
         return index;
     }
 

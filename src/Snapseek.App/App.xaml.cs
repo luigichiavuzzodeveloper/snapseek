@@ -17,6 +17,7 @@ public partial class App : Application
     private const string InstanceMutexName = @"Local\Snapseek.Instance";
     private const string ShowEventName = @"Local\Snapseek.Show";
     public const string BackgroundArgument = "--background";
+    public const string VerboseArgument = "--verbose";
 
     private Mutex? _instanceMutex;
     private EventWaitHandle? _showSignal;
@@ -24,6 +25,7 @@ public partial class App : Application
     private FileLog? _log;
     private AppSettings _settings = new();
     private IndexService? _index;
+    private LiveUpdater? _liveUpdater;
     private IconCache? _icons;
     private HotkeyManager? _hotkeys;
     private TrayIcon? _tray;
@@ -47,7 +49,8 @@ public partial class App : Application
             return;
         }
 
-        _log = new FileLog(AppPaths.LogDirectory);
+        var verbose = e.Args.Contains(VerboseArgument, StringComparer.OrdinalIgnoreCase);
+        _log = new FileLog(AppPaths.LogDirectory, verbose ? LogLevel.Debug : LogLevel.Info);
         HookUnhandledExceptions();
         _log.Info($"Snapseek {Version} starting ({Environment.OSVersion}, {Environment.ProcessorCount} CPUs)");
 
@@ -72,8 +75,14 @@ public partial class App : Application
         ApplyHotkey(_settings.HotkeyGesture, notifyOnFailure: true);
 
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-        _showWait = ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) => Dispatcher.InvokeAsync(ShowLauncher), null, Timeout.Infinite, executeOnlyOnce: false);
+        _showWait = ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) =>
+        {
+            Log.Debug("Show requested by another instance");
+            Dispatcher.InvokeAsync(ShowLauncher);
+        }, null, Timeout.Infinite, executeOnlyOnce: false);
 
+        _liveUpdater = new LiveUpdater(_index, _log);
+        _index.StartPeriodicRescan(TimeSpan.FromMinutes(_settings.RescanIntervalMinutes));
         _ = _index.StartAsync();
 
         if (firstRun)
@@ -95,6 +104,10 @@ public partial class App : Application
         _showSignal?.Dispose();
         _hotkeys?.Dispose();
         _tray?.Dispose();
+        _liveUpdater?.Dispose();
+
+        // Keep live changes for the next start (the saved index is reloaded before re-scanning).
+        _index?.SaveNow();
         _index?.Dispose();
         _icons?.Dispose();
         _log?.Dispose();
@@ -111,6 +124,9 @@ public partial class App : Application
         try
         {
             using var signal = EventWaitHandle.OpenExisting(ShowEventName);
+
+            // This new process may take the foreground; pass that right on so the running instance can activate.
+            Interop.NativeMethods.AllowSetForegroundWindow(Interop.NativeMethods.ASFW_ANY);
             signal.Set();
         }
         catch (WaitHandleCannotBeOpenedException)

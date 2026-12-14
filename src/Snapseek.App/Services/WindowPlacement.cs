@@ -50,20 +50,21 @@ internal static class WindowPlacement
     /// Brings the window to the foreground. The hotkey message usually grants that right; if Windows
     /// refuses, temporarily attach to the foreground thread's input queue.
     /// </summary>
-    public static void ForceForeground(Window window)
+    /// <returns>True when the window ended up in the foreground.</returns>
+    public static bool ForceForeground(Window window)
     {
         var handle = new WindowInteropHelper(window).Handle;
         window.Activate();
         if (NativeMethods.GetForegroundWindow() == handle || NativeMethods.SetForegroundWindow(handle))
         {
-            return;
+            return true;
         }
 
         var foregroundThread = NativeMethods.GetWindowThreadProcessId(NativeMethods.GetForegroundWindow(), IntPtr.Zero);
         var ourThread = NativeMethods.GetCurrentThreadId();
         if (foregroundThread == ourThread)
         {
-            return;
+            return true;
         }
 
         NativeMethods.AttachThreadInput(ourThread, foregroundThread, true);
@@ -76,5 +77,7 @@ internal static class WindowPlacement
         {
             NativeMethods.AttachThreadInput(ourThread, foregroundThread, false);
         }
+
+        return NativeMethods.GetForegroundWindow() == handle;
     }
 }

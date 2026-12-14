@@ -18,6 +18,7 @@ public partial class LauncherWindow : Window
     private readonly LauncherViewModel _viewModel;
     private readonly ILog _log;
     private bool _isShown;
+    private ListBoxItem? _pressedItem;
 
     internal LauncherWindow(LauncherViewModel viewModel, ILog log)
     {
@@ -29,7 +30,12 @@ public partial class LauncherWindow : Window
         viewModel.HideRequested += (_, _) => HideLauncher();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         PreviewKeyDown += OnPreviewKeyDown;
-        Deactivated += (_, _) => HideLauncher();
+        Deactivated += (_, _) =>
+        {
+            _log.Debug("Launcher deactivated");
+            HideLauncher();
+        };
+        ResultsList.PreviewMouseLeftButtonDown += OnResultPressed;
         ResultsList.PreviewMouseLeftButtonUp += OnResultClicked;
     }
 
@@ -55,7 +61,8 @@ public partial class LauncherWindow : Window
         _viewModel.Reset();
         WindowPlacement.PlaceOnCursorMonitor(this, ShadowMargin);
         Show();
-        WindowPlacement.ForceForeground(this);
+        var foreground = WindowPlacement.ForceForeground(this);
+        _log.Debug($"Launcher shown (foreground: {foreground}, active: {IsActive})");
         SearchBox.Focus();
         Keyboard.Focus(SearchBox);
         _isShown = true;
@@ -70,6 +77,7 @@ public partial class LauncherWindow : Window
         }
 
         _isShown = false;
+        _pressedItem = null;
         Hide();
         _viewModel.OnHidden();
     }
@@ -158,10 +166,23 @@ public partial class LauncherWindow : Window
         }
     }
 
+    private ListBoxItem? ItemAt(MouseButtonEventArgs e) =>
+        e.OriginalSource is DependencyObject source ? ItemsControl.ContainerFromElement(ResultsList, source) as ListBoxItem : null;
+
+    private void OnResultPressed(object sender, MouseButtonEventArgs e)
+    {
+        _pressedItem = ItemAt(e);
+    }
+
+    /// <summary>
+    /// Opens only on a full click (press and release on the same row): a release alone can come from a
+    /// click that started in another window just before the launcher appeared under the mouse.
+    /// </summary>
     private void OnResultClicked(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject source
-            && ItemsControl.ContainerFromElement(ResultsList, source) is ListBoxItem item)
+        var pressed = _pressedItem;
+        _pressedItem = null;
+        if (ItemAt(e) is { } item && ReferenceEquals(item, pressed))
         {
             ResultsList.SelectedItem = item.DataContext;
             if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)

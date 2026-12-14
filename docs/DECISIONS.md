@@ -19,3 +19,18 @@ implicit usings are removed to avoid type-name clashes with WPF.
 Snapseek is Windows-only (drives, FileSystemWatcher semantics, background I/O priority via
 kernel32). Targeting `net8.0-windows` keeps platform analyzers quiet without `SupportedOSPlatform`
 noise. Core still references no UI framework.
+
+## D4 - Live updates: "refresh this path" instead of applying event semantics
+FileSystemWatcher events can arrive out of order, be coalesced, or be lost on buffer overflow.
+Each event is therefore turned into "compare this path with the disk": idempotent, safe to
+replay. Folders are re-scanned as a sub-tree because a folder moved into a watched tree raises a
+single event for all its contents. Events seen while a full scan runs are replayed onto the new
+index after the swap. `NotifyFilters.LastWrite` is not watched (too noisy); modification times
+are refreshed by the periodic re-scan (default every 120 minutes, background priority).
+
+## D5 - USN change journal: deferred
+The NTFS USN journal would let Snapseek catch up on changes made while it was not running, and
+would make full re-scans unnecessary. Reading it needs a volume handle (`\\.\C:`), which requires
+administrator rights (or SeManageVolumePrivilege), and Snapseek runs as a normal user (`asInvoker`).
+Options for later: an optional elevated helper service, or reading the journal only when the app
+is started elevated. Until then: saved index + background re-scan at start + watchers + periodic re-scan.

@@ -6,7 +6,7 @@
 | 2. Core - search | done |
 | 3. Core - indexing | done |
 | 4. App - launcher | done |
-| 5. Live updates | todo |
+| 5. Live updates | done |
 | 6. UI polish | todo |
 | 7. Settings | todo |
 | 8. Extras | todo |
@@ -71,3 +71,25 @@ Done:
 
 Known issues: working set after the first scan was 263 MB (to be profiled in phase 9).
 Tray "Settings" opens the launcher until phase 7.
+
+## Phase 5 - Live updates
+Done:
+- `LiveUpdater`: one FileSystemWatcher per root (64 KB buffer, file + folder names), events turned
+  into idempotent "refresh this path" operations, batched every 300 ms, disk access outside the lock,
+  folder sub-trees re-scanned (moved-in folders), burst-created parents resolved, hidden/excluded
+  ancestors cached so noisy trees (AppData) cost nothing, overflow -> refresh of recently active
+  folders (or full re-scan), broken watcher -> recreate + re-scan, changes during a full scan replayed
+  after the swap, automatic compaction (CAS swap) when stale slots exceed 5%.
+- `IndexService`: periodic low-priority re-scan (settings, default 120 min), `ScanStarting`, `TryReplace`;
+  index saved on exit so live changes survive restarts.
+- `--verbose` command-line switch for Debug-level logging.
+- 13 live-update tests with real watchers (create, delete, rename, folder move in/out, folder rename,
+  nested burst, exclusions, hidden files, manual refresh, changes during scan, compaction, hidden churn).
+- Bugs found by running the real app and fixed: (1) churn under the hidden AppData folder caused a
+  scan of `AppData\Local`; (2) a second launch could not bring the window to the front
+  (`AllowSetForegroundWindow` before signalling); (3) a mouse release without a press on a result row
+  opened that item - now a full click on the same row is required.
+- Verified with the real app: restart loads the saved index (101,597 entries) in 28 ms; a new file is
+  searchable within a second.
+
+Known issues: modification times are refreshed only by re-scans (LastWrite is not watched, see D4).

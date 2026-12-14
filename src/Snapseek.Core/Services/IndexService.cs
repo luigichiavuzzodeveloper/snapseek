@@ -43,6 +43,7 @@ public sealed class IndexService : IDisposable
     private IReadOnlyList<string> _roots = Array.Empty<string>();
     private Task? _currentScan;
     private bool _rescanRequested;
+    private Timer? _periodic;
 
     public IndexService(IndexServiceOptions options, RecentStore recents, ILog? log = null)
     {
@@ -53,6 +54,9 @@ public sealed class IndexService : IDisposable
     }
 
     public event EventHandler? StatusChanged;
+
+    /// <summary>Raised on a background thread just before a full scan starts reading the disk.</summary>
+    public event EventHandler? ScanStarting;
 
     /// <summary>Raised after a new index replaced the previous one (argument: the new index).</summary>
     public event EventHandler<FileIndex>? IndexReplaced;
@@ -117,6 +121,7 @@ public sealed class IndexService : IDisposable
 
     public void Dispose()
     {
+        _periodic?.Dispose();
         _lifetime.Cancel();
         try
         {
@@ -164,6 +169,7 @@ public sealed class IndexService : IDisposable
         }
 
         var stopwatch = Stopwatch.StartNew();
+        ScanStarting?.Invoke(this, EventArgs.Empty);
         try
         {
             var scanner = new FileScanner(rules, _log);
@@ -196,6 +202,27 @@ public sealed class IndexService : IDisposable
         // The previous index lived on the large object heap: give that memory back now.
         GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
         GC.Collect(2, GCCollectionMode.Optimized, blocking: false, compacting: true);
+    }
+
+    /// <summary>Swaps in <paramref name="replacement"/> only if <paramref name="expected"/> is still current (used by compaction).</summary>
+    internal bool TryReplace(FileIndex expected, FileIndex replacement)
+    {
+        if (Interlocked.CompareExchange(ref _index, replacement, expected) != expected)
+        {
+            return false;
+        }
+
+        IndexReplaced?.Invoke(this, replacement);
+        return true;
+    }
+
+    /// <summary>Starts periodic low-priority full re-scans (a safety net for missed watcher events).</summary>
+    public void StartPeriodicRescan(TimeSpan interval)
+    {
+        _periodic?.Dispose();
+        _periodic = interval > TimeSpan.Zero
+            ? new Timer(_ => _ = RescanAsync(), null, interval, interval)
+            : null;
     }
 
     private bool TryLoadSaved()
