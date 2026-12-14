@@ -29,6 +29,9 @@ public sealed class AppSettings
 
     public bool IncludeSystem { get; set; }
 
+    /// <summary>Skip installed programs, app data and tool folders (on by default; see ExclusionRules.HideAppFolders).</summary>
+    public bool HideAppFolders { get; set; } = true;
+
     /// <summary>Full low-priority re-scan interval; 0 disables it.</summary>
     public int RescanIntervalMinutes { get; set; } = 120;
 
@@ -36,7 +39,7 @@ public sealed class AppSettings
     public HotkeyGesture HotkeyGesture =>
         Settings.HotkeyGesture.TryParse(Hotkey, out var gesture) ? gesture : Settings.HotkeyGesture.Default;
 
-    public ExclusionRules ToExclusionRules() => new(ExcludedPaths, ExcludedNames, IncludeHidden, IncludeSystem);
+    public ExclusionRules ToExclusionRules() => new(ExcludedPaths, ExcludedNames, IncludeHidden, IncludeSystem, HideAppFolders);
 
     public AppSettings Clone() => SettingsStore.Deserialize(SettingsStore.Serialize(this)) ?? new AppSettings();
 }

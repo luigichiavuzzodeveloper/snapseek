@@ -26,6 +26,10 @@
   and items you use often rank higher.
 - **Keyboard first**: Enter opens with the default app, Ctrl + Enter opens the containing folder,
   Ctrl + C copies the path.
+- **Drag and drop**: drag a result into an Explorer folder, an email, a chat or a browser upload to
+  copy it there (the original file stays where it is).
+- **Stays open until you close it**: opening a file or switching to another app leaves the search
+  window open behind it. Alt + Space brings it back; Esc, the ✕ button or Alt + Space closes it.
 - **Light on your PC**: lives in the system tray, keeps the index up to date as files change, and
   re-scans at low priority. On the test PC (about 100,000 files) the release build is searchable
   about 1 s after starting, uses about 88 MB of private memory and almost no CPU when idle
@@ -60,7 +64,7 @@ that, the saved index loads in milliseconds and is refreshed in the background.
 
 | Keys | Action |
 |---|---|
-| **Alt + Space** | Show or hide Snapseek (change it in Settings) |
+| **Alt + Space** | Show Snapseek, bring it back to the front, or close it when it is in front (change it in Settings) |
 | *type* | Search; several words must all match |
 | *text ending in* `\` | Prefer folders (`projects\`) |
 | **↑ / ↓** | Previous / next result (wraps around) |
@@ -69,9 +73,10 @@ that, the saved index loads in milliseconds and is refreshed in the background.
 | **Enter** | Open with the default program |
 | **Ctrl + Enter** | Open the containing folder with the item selected |
 | **Ctrl + C** | Copy the full path (when no text is selected in the search box) |
-| **Esc** | Close |
+| **Esc** | Close (the ✕ button in the window does the same) |
 
-Clicking a result opens it. The tray icon menu has Open, Settings, Rebuild index, Open log folder
+Clicking a result opens it; dragging it copies it into another app or folder. Drag the top bar
+(logo and name) to move the window. The tray icon menu has Open, Settings, Rebuild index, Open log folder
 and Exit.
 
 If the shortcut is already used by another program, Snapseek tells you and opens the settings
@@ -91,7 +96,10 @@ Open **Settings** from the tray icon menu.
 
 By default Snapseek skips `C:\Windows`, `AppData\Local\Temp`, `$Recycle.Bin`,
 `System Volume Information`, `node_modules`, `.git`, `obj`, `bin`, and hidden and system files.
-You can change all of these in the settings.
+The **Hide program and app data folders** option (on by default) also skips installed programs and
+app data: `Program Files`, `Program Files (x86)`, `ProgramData`, every `AppData` folder, Windows
+recovery folders, Python package caches (`site-packages`, `__pycache__`) and tool folders whose
+name starts with a dot (`.vscode`, `.nuget`, `.cache`…). You can change all of these in the settings.
 
 ### Command-line options
 

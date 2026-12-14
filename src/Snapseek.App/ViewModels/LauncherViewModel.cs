@@ -44,9 +44,6 @@ public sealed class LauncherViewModel : ObservableObject
         UpdateStatus();
     }
 
-    /// <summary>Asks the view to hide (after opening an item, or on Escape).</summary>
-    public event EventHandler? HideRequested;
-
     /// <summary>Raised when an action failed and the user should be told (title, message).</summary>
     public event EventHandler<(string Title, string Message)>? ErrorRaised;
 
@@ -166,7 +163,7 @@ public sealed class LauncherViewModel : ObservableObject
             return;
         }
 
-        HideRequested?.Invoke(this, EventArgs.Empty);
+        // The window stays open: the user closes it (Esc, the shortcut, or the close button).
         var error = _launcher.Open(item.FullPath);
         if (error is null)
         {
@@ -185,7 +182,6 @@ public sealed class LauncherViewModel : ObservableObject
             return;
         }
 
-        HideRequested?.Invoke(this, EventArgs.Empty);
         var error = _launcher.RevealInFolder(item.FullPath);
         if (error is null)
         {

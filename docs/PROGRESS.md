@@ -196,6 +196,17 @@ Done:
 Known issues: Inno Setup is not installed on the development PC, so the installer script has not
 been compiled or run here. The exe is not code-signed (see "Next steps").
 
+## Changes requested after phase 10
+1. The search window has a top bar with the logo, "Snapseek" and "by Luigi Chiavuzzo", a ✕ close
+   button, and can be moved by dragging that bar.
+2. The window no longer closes when it loses focus or after opening a file. When another app comes to
+   the front it stays open behind it (no longer topmost until it is used again). The shortcut brings
+   it back to the front, or closes it when it is already in front; the tray "Open" brings it back.
+3. Results can be dragged out (file drop, copy or link only, so a drop never moves the original).
+4. New setting "Hide program and app data folders" (on by default, also for existing settings files):
+   Program Files, ProgramData, AppData, Windows recovery folders, site-packages / __pycache__ and
+   folders whose name starts with a dot. Changing it rebuilds the index.
+
 ---
 
 # Final summary
@@ -220,7 +231,8 @@ been compiled or run here. The exe is not code-signed (see "Next steps").
    the middle; `projects\` prefers folders; `qrtly`-style letters find `quarterly`; accents ignored.
 3. Up/Down (wraps), Page Up/Down, Ctrl + Home/End, mouse click, Enter (opens with the default
    app), Ctrl + Enter (Explorer with the item selected), Ctrl + C (footer shows "Path copied";
-   paste somewhere), Esc, click outside the window (it hides).
+   paste somewhere), Esc and the ✕ button (close). Click outside the window: it stays open behind
+   the other app; Alt + Space brings it back. Drag a result to the desktop, a mail or a chat.
 4. Empty search box shows recent items; an item opened several times rises in searches.
 5. Create, rename and delete files and folders in Explorer: Snapseek should follow within a second.
    Copy a large folder in: its contents should appear.

@@ -19,6 +19,7 @@ public partial class LauncherWindow : Window
     private readonly ILog _log;
     private bool _isShown;
     private ListBoxItem? _pressedItem;
+    private Point _pressPoint;
     private HashSet<string> _previousPaths = new(StringComparer.OrdinalIgnoreCase);
 
     internal LauncherWindow(LauncherViewModel viewModel, ILog log)
@@ -28,16 +29,31 @@ public partial class LauncherWindow : Window
         _log = log;
         DataContext = viewModel;
 
-        viewModel.HideRequested += (_, _) => HideLauncher();
         viewModel.ResultsReplaced += (_, _) => AnimateNewRows();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         PreviewKeyDown += OnPreviewKeyDown;
+
+        // The window only closes when the user asks (Esc, the shortcut, the close button). When another
+        // app comes to the front (for example the file just opened) it stays open behind it, and is on
+        // top again as soon as it is used.
         Deactivated += (_, _) =>
         {
-            _log.Debug("Launcher deactivated");
-            HideLauncher();
+            _log.Debug("Launcher deactivated (stays open)");
+            Topmost = false;
         };
+        Activated += (_, _) => Topmost = true;
+
+        HeaderBar.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ButtonState == MouseButtonState.Pressed)
+            {
+                DragMove();
+            }
+        };
+        CloseButton.Click += (_, _) => HideLauncher();
+
         ResultsList.PreviewMouseLeftButtonDown += OnResultPressed;
+        ResultsList.PreviewMouseMove += OnResultMouseMove;
         ResultsList.PreviewMouseLeftButtonUp += OnResultClicked;
     }
 
@@ -46,16 +62,31 @@ public partial class LauncherWindow : Window
 
     public bool IsLauncherVisible => _isShown;
 
+    /// <summary>The shortcut: hides the window when it is in use, brings it back when it is behind other apps.</summary>
     public void ToggleLauncher()
     {
-        if (_isShown)
+        if (!_isShown)
+        {
+            ShowLauncher();
+        }
+        else if (IsActive)
         {
             HideLauncher();
         }
         else
         {
-            ShowLauncher();
+            BringToFront();
         }
+    }
+
+    /// <summary>Brings the open window back to the front, keeping the current search.</summary>
+    public void BringToFront()
+    {
+        Topmost = true;
+        var foreground = WindowPlacement.ForceForeground(this);
+        _log.Debug($"Launcher brought to front (foreground: {foreground})");
+        SearchBox.Focus();
+        Keyboard.Focus(SearchBox);
     }
 
     public void ShowLauncher()
@@ -195,6 +226,43 @@ public partial class LauncherWindow : Window
     private void OnResultPressed(object sender, MouseButtonEventArgs e)
     {
         _pressedItem = ItemAt(e);
+        _pressPoint = e.GetPosition(ResultsList);
+    }
+
+    /// <summary>
+    /// Dragging a result hands the file to the drop target (Explorer, mail, chat, browser upload...).
+    /// Only copy and link are offered, so a drop never moves the user's file away from its folder.
+    /// </summary>
+    private void OnResultMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_pressedItem is not { DataContext: ResultItemViewModel result } item || e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        var delta = e.GetPosition(ResultsList) - _pressPoint;
+        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        // A drag is not a click: releasing the button afterwards must not open the item.
+        _pressedItem = null;
+        ResultsList.SelectedItem = result;
+        var data = new DataObject(DataFormats.FileDrop, new[] { result.FullPath });
+        data.SetText(result.FullPath);
+        try
+        {
+            var effect = DragDrop.DoDragDrop(item, data, DragDropEffects.Copy | DragDropEffects.Link);
+            _log.Debug($"Dragged {result.FullPath}: {effect}");
+        }
+        catch (COMException ex)
+        {
+            _log.Warn($"Drag and drop of {result.FullPath} failed", ex);
+        }
+
+        e.Handled = true;
     }
 
     /// <summary>

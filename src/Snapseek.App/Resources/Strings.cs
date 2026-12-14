@@ -111,6 +111,16 @@ public static class Strings
 
     public static string SettingsIncludeSystem => Get(nameof(SettingsIncludeSystem));
 
+    public static string SettingsHideAppFolders => Get(nameof(SettingsHideAppFolders));
+
+    public static string SettingsHideAppFoldersHint => Get(nameof(SettingsHideAppFoldersHint));
+
+    public static string LauncherByline => Get(nameof(LauncherByline));
+
+    public static string CloseLauncher => Get(nameof(CloseLauncher));
+
+    public static string DragHint => Get(nameof(DragHint));
+
     public static string SettingsAdd => Get(nameof(SettingsAdd));
 
     public static string SettingsAddName => Get(nameof(SettingsAddName));

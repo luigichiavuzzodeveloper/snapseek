@@ -150,6 +150,21 @@
   <data name="SettingsIncludeSystem" xml:space="preserve">
     <value>Include system files and folders</value>
   </data>
+  <data name="SettingsHideAppFolders" xml:space="preserve">
+    <value>Hide program and app data folders</value>
+  </data>
+  <data name="SettingsHideAppFoldersHint" xml:space="preserve">
+    <value>Program Files, ProgramData, AppData, Python packages and tool folders whose name starts with a dot (.vscode, .nuget…).</value>
+  </data>
+  <data name="LauncherByline" xml:space="preserve">
+    <value>by Luigi Chiavuzzo</value>
+  </data>
+  <data name="CloseLauncher" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="DragHint" xml:space="preserve">
+    <value>Drag a result to another app or folder to copy it there.</value>
+  </data>
   <data name="SettingsAdd" xml:space="preserve">
     <value>Add…</value>
   </data>

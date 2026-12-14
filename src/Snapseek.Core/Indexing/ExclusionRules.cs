@@ -8,6 +8,9 @@ namespace Snapseek.Core.Indexing;
 /// or relative folder sequences ("AppData\Local\Temp", excluded wherever they occur).
 /// Environment variables such as %SystemRoot% are expanded.</para>
 /// <para><see cref="ExcludedNames"/> holds folder names excluded at any depth ("node_modules").</para>
+/// <para><see cref="HideAppFolders"/> adds <see cref="AppFolderPaths"/>, <see cref="AppFolderNames"/> and every
+/// folder whose name starts with '.' (tool caches such as .vscode, .nuget, .cache): installed programs and app
+/// data that people rarely look for.</para>
 /// </remarks>
 public sealed class ExclusionRules
 {
@@ -27,28 +30,53 @@ public sealed class ExclusionRules
         "bin",
     };
 
+    /// <summary>Program installs, app data and Windows maintenance folders (see <see cref="HideAppFolders"/>).</summary>
+    public static readonly IReadOnlyList<string> AppFolderPaths = new[]
+    {
+        "%ProgramFiles%",
+        "%ProgramFiles(x86)%",
+        "%ProgramW6432%",
+        "%ProgramData%",
+        @"%SystemDrive%\Recovery",
+        @"%SystemDrive%\PerfLogs",
+        @"%SystemDrive%\$WinREAgent",
+        @"%SystemDrive%\Windows.old",
+        @"%SystemDrive%\MSOCache",
+        @"%SystemDrive%\OneDriveTemp",
+        "AppData",
+    };
+
+    /// <summary>Package and cache folders hidden at any depth with <see cref="HideAppFolders"/>.</summary>
+    public static readonly IReadOnlyList<string> AppFolderNames = new[] { "__pycache__", "site-packages", "dist-packages" };
+
     private readonly string[] _absolute;
     private readonly string[] _relative;
     private readonly HashSet<string> _names;
     private readonly string[] _nameArray;
 
-    public ExclusionRules(IEnumerable<string>? paths = null, IEnumerable<string>? names = null, bool includeHidden = false, bool includeSystem = false)
+    public ExclusionRules(
+        IEnumerable<string>? paths = null,
+        IEnumerable<string>? names = null,
+        bool includeHidden = false,
+        bool includeSystem = false,
+        bool hideAppFolders = false)
     {
-        var normalized = (paths ?? DefaultPaths)
-            .Select(p => Environment.ExpandEnvironmentVariables(p.Trim()).Replace('/', '\\').TrimEnd('\\'))
-            .Where(p => p.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        _absolute = normalized.Where(IsAbsolute).ToArray();
-        _relative = normalized.Where(p => !IsAbsolute(p)).Select(p => p.Trim('\\')).ToArray();
-        _names = new HashSet<string>(
-            (names ?? DefaultNames).Select(n => n.Trim()).Where(n => n.Length > 0),
-            StringComparer.OrdinalIgnoreCase);
+        var normalized = Normalize(paths ?? DefaultPaths);
+        ExcludedPaths = normalized;
+        ExcludedNames = (names ?? DefaultNames).Select(n => n.Trim()).Where(n => n.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        // Built-in app folders are matched like user rules but kept out of ExcludedPaths/ExcludedNames,
+        // which mirror what the user edits in the settings. A built-in variable that is not set on this PC
+        // (e.g. %ProgramFiles(x86)% on 32-bit Windows) is dropped.
+        var allPaths = hideAppFolders ? normalized.Concat(Normalize(AppFolderPaths, dropUnexpanded: true)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() : normalized;
+        _absolute = allPaths.Where(IsAbsolute).ToArray();
+        _relative = allPaths.Where(p => !IsAbsolute(p)).Select(p => p.Trim('\\')).ToArray();
+        _names = new HashSet<string>(hideAppFolders ? ExcludedNames.Concat(AppFolderNames) : ExcludedNames, StringComparer.OrdinalIgnoreCase);
         _nameArray = _names.ToArray();
         IncludeHidden = includeHidden;
         IncludeSystem = includeSystem;
-        ExcludedPaths = normalized;
-        ExcludedNames = _names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
+        HideAppFolders = hideAppFolders;
     }
 
     public static ExclusionRules Default { get; } = new();
@@ -61,6 +89,9 @@ public sealed class ExclusionRules
 
     public bool IncludeSystem { get; }
 
+    /// <summary>Also skip program, app data and tool folders (see the class remarks).</summary>
+    public bool HideAppFolders { get; }
+
     public FileAttributes AttributesToSkip =>
         (IncludeHidden ? 0 : FileAttributes.Hidden) | (IncludeSystem ? 0 : FileAttributes.System);
 
@@ -68,7 +99,7 @@ public sealed class ExclusionRules
     public string Fingerprint =>
         string.Join('|', ExcludedPaths.Select(p => p.ToUpperInvariant()).Order(StringComparer.Ordinal))
         + "#" + string.Join('|', ExcludedNames.Select(n => n.ToUpperInvariant()))
-        + "#" + (IncludeHidden ? "H" : "") + (IncludeSystem ? "S" : "");
+        + "#" + (IncludeHidden ? "H" : "") + (IncludeSystem ? "S" : "") + (HideAppFolders ? "A" : "");
 
     /// <summary>True when a directory with this full path and name must not be indexed or entered.</summary>
     public bool IsDirectoryExcluded(ReadOnlySpan<char> fullPath, ReadOnlySpan<char> name)
@@ -100,8 +131,14 @@ public sealed class ExclusionRules
         return false;
     }
 
+    /// <summary>True for a folder name excluded at any depth.</summary>
     public bool IsNameExcluded(ReadOnlySpan<char> name)
     {
+        if (HideAppFolders && name.Length > 1 && name[0] == '.')
+        {
+            return true;
+        }
+
         // A handful of names: a linear span compare avoids allocating a string per entry.
         foreach (var excluded in _nameArray)
         {
@@ -148,9 +185,12 @@ public sealed class ExclusionRules
             }
         }
 
-        foreach (var part in below.Split('\\', StringSplitOptions.RemoveEmptyEntries))
+        // Folder-name rules apply to the folders on the path; the last part may be a file, and files are
+        // only excluded through their folders (the caller checks a last part that is a folder).
+        var parts = below.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < parts.Length; i++)
         {
-            if (_names.Contains(part))
+            if (_names.Contains(parts[i]) || (i < parts.Length - 1 && IsNameExcluded(parts[i])))
             {
                 return true;
             }
@@ -158,6 +198,12 @@ public sealed class ExclusionRules
 
         return false;
     }
+
+    private static string[] Normalize(IEnumerable<string> paths, bool dropUnexpanded = false) => paths
+        .Select(p => Environment.ExpandEnvironmentVariables(p.Trim()).Replace('/', '\\').TrimEnd('\\'))
+        .Where(p => p.Length > 0 && !(dropUnexpanded && p.Contains('%')))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
 
     private static bool IsAbsolute(string path) =>
         (path.Length >= 2 && path[1] == ':') || path.StartsWith(@"\\", StringComparison.Ordinal);

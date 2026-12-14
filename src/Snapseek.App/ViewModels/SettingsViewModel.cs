@@ -19,6 +19,7 @@ public sealed class SettingsViewModel : ObservableObject
     private ThemeMode _theme;
     private bool _includeHidden;
     private bool _includeSystem;
+    private bool _hideAppFolders;
     private string _newName = string.Empty;
     private string _indexStats = string.Empty;
 
@@ -32,6 +33,7 @@ public sealed class SettingsViewModel : ObservableObject
         _theme = current.Theme;
         _includeHidden = current.IncludeHidden;
         _includeSystem = current.IncludeSystem;
+        _hideAppFolders = current.HideAppFolders;
         ExcludedPaths = new ObservableCollection<string>(current.ExcludedPaths);
         ExcludedNames = new ObservableCollection<string>(current.ExcludedNames);
         ValidateHotkey();
@@ -97,6 +99,12 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get => _includeSystem;
         set => SetProperty(ref _includeSystem, value);
+    }
+
+    public bool HideAppFolders
+    {
+        get => _hideAppFolders;
+        set => SetProperty(ref _hideAppFolders, value);
     }
 
     public string NewName
@@ -171,6 +179,7 @@ public sealed class SettingsViewModel : ObservableObject
 
         IncludeHidden = false;
         IncludeSystem = false;
+        HideAppFolders = true;
     }
 
     /// <summary>The settings to save; untouched fields (e.g. re-scan interval) are kept.</summary>
@@ -184,6 +193,7 @@ public sealed class SettingsViewModel : ObservableObject
         result.ExcludedNames = ExcludedNames.ToList();
         result.IncludeHidden = _includeHidden;
         result.IncludeSystem = _includeSystem;
+        result.HideAppFolders = _hideAppFolders;
         return result;
     }
 

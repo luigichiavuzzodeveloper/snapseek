@@ -45,6 +45,7 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="Margin" Value="8,1" />
       <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+      <Setter Property="AutomationProperties.HelpText" Value="{x:Static res:Strings.DragHint}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
@@ -75,6 +76,29 @@
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SelectionBrush}" />
                 <Setter TargetName="Corners" Property="Visibility" Value="Visible" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Small borderless close button for the header. -->
+    <Style x:Key="HeaderButton" TargetType="Button">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bg" CornerRadius="8" Background="Transparent" Width="28" Height="26">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource ChipBackgroundBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -128,10 +152,25 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <!-- Header: logo, app name and author (drag here to move the window), close button. -->
+        <Grid x:Name="HeaderBar" Margin="22,12,12,0" Background="Transparent">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Image Source="pack://application:,,,/Assets/app.ico" Width="18" Height="18"
+                   RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
+            <TextBlock Text="Snapseek" Margin="8,0,0,0" FontSize="13" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{x:Static res:Strings.LauncherByline}" Margin="8,0,0,0" FontSize="12"
+                       Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+          </StackPanel>
+          <Button x:Name="CloseButton" Content="✕" HorizontalAlignment="Right" Style="{StaticResource HeaderButton}"
+                  ToolTip="{x:Static res:Strings.CloseLauncher}" AutomationProperties.Name="{x:Static res:Strings.CloseLauncher}" />
+        </Grid>
+
         <!-- Search bar -->
-        <Grid Margin="22,16,16,16">
+        <Grid Grid.Row="1" Margin="22,8,16,16">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
@@ -161,11 +200,11 @@
           </Border>
         </Grid>
 
-        <Border Grid.Row="1" Height="1" Background="{DynamicResource SeparatorBrush}"
+        <Border Grid.Row="2" Height="1" Background="{DynamicResource SeparatorBrush}"
                 Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}" />
 
         <!-- Results -->
-        <ListBox x:Name="ResultsList" Grid.Row="2" ItemsSource="{Binding Results}"
+        <ListBox x:Name="ResultsList" Grid.Row="3" ItemsSource="{Binding Results}"
                  SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
                  ItemContainerStyle="{StaticResource ResultItemStyle}" ItemTemplate="{StaticResource ResultTemplate}"
                  Background="Transparent" BorderThickness="0" Padding="0,6" Focusable="False"
@@ -176,7 +215,7 @@
                  Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}" />
 
         <!-- Footer -->
-        <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SeparatorBrush}" Padding="22,10,16,12">
+        <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SeparatorBrush}" Padding="22,10,16,12">
           <Grid>
             <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                        VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
@@ -201,7 +240,7 @@
         </Border>
 
         <!-- Screen readers: announces the selected result while focus stays in the search box. -->
-        <TextBlock x:Name="Announcer" Grid.Row="3" Width="0" Height="0" Opacity="0" AutomationProperties.LiveSetting="Assertive" />
+        <TextBlock x:Name="Announcer" Grid.Row="4" Width="0" Height="0" Opacity="0" AutomationProperties.LiveSetting="Assertive" />
       </Grid>
     </Border>
   </Grid>

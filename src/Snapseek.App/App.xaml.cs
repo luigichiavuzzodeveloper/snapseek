@@ -186,6 +186,11 @@ public partial class App : Application
 
             _launcher.ShowLauncher();
         }
+        else
+        {
+            // Already open but behind other apps (tray "Open", a second launch): bring it back.
+            _launcher?.BringToFront();
+        }
     }
 
     /// <summary>Registers the shortcut; on failure tells the user and suggests a free alternative.</summary>

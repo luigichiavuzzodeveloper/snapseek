@@ -119,7 +119,10 @@
               </StackPanel>
             </Grid>
 
-            <CheckBox Content="{x:Static res:Strings.SettingsIncludeHidden}" IsChecked="{Binding IncludeHidden}" Style="{StaticResource ToggleSwitch}" Margin="0,14,0,4" />
+            <CheckBox Content="{x:Static res:Strings.SettingsHideAppFolders}" IsChecked="{Binding HideAppFolders}" Style="{StaticResource ToggleSwitch}" Margin="0,14,0,0"
+                      AutomationProperties.HelpText="{x:Static res:Strings.SettingsHideAppFoldersHint}" />
+            <TextBlock Text="{x:Static res:Strings.SettingsHideAppFoldersHint}" Style="{StaticResource HintText}" TextWrapping="Wrap" Margin="0,2,60,8" />
+            <CheckBox Content="{x:Static res:Strings.SettingsIncludeHidden}" IsChecked="{Binding IncludeHidden}" Style="{StaticResource ToggleSwitch}" Margin="0,0,0,4" />
             <CheckBox Content="{x:Static res:Strings.SettingsIncludeSystem}" IsChecked="{Binding IncludeSystem}" Style="{StaticResource ToggleSwitch}" />
 
             <WrapPanel Margin="0,12,0,0">
