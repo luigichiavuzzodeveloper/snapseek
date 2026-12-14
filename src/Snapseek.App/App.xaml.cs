@@ -188,7 +188,7 @@ public partial class App : Application
         }
         else
         {
-            // Already open but behind other apps (tray "Open", a second launch): bring it back.
+            // Already open while another app has the focus (tray "Open", a second launch): focus it again.
             _launcher?.BringToFront();
         }
     }

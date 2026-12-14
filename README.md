@@ -28,8 +28,8 @@
   Ctrl + C copies the path.
 - **Drag and drop**: drag a result into an Explorer folder, an email, a chat or a browser upload to
   copy it there (the original file stays where it is).
-- **Stays open until you close it**: opening a file or switching to another app leaves the search
-  window open behind it. Alt + Space brings it back; Esc, the ✕ button or Alt + Space closes it.
+- **Always on top, open until you close it**: opening a file or switching to another app leaves the
+  search window open above every other window. Esc, the ✕ button or Alt + Space closes it.
 - **Light on your PC**: lives in the system tray, keeps the index up to date as files change, and
   re-scans at low priority. On the test PC (about 100,000 files) the release build is searchable
   about 1 s after starting, uses about 88 MB of private memory and almost no CPU when idle
@@ -64,7 +64,7 @@ that, the saved index loads in milliseconds and is refreshed in the background.
 
 | Keys | Action |
 |---|---|
-| **Alt + Space** | Show Snapseek, bring it back to the front, or close it when it is in front (change it in Settings) |
+| **Alt + Space** | Show Snapseek, give it the focus back, or close it when it has the focus (change it in Settings) |
 | *type* | Search; several words must all match |
 | *text ending in* `\` | Prefer folders (`projects\`) |
 | **↑ / ↓** | Previous / next result (wraps around) |

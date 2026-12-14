@@ -10,7 +10,7 @@ First release.
 
 ### Added
 - Search window that opens from anywhere with a global shortcut (Alt + Space by default,
-  configurable), centered near the top of the monitor that has the mouse, on top while in use.
+  configurable), centered near the top of the monitor that has the mouse, always on top of other windows.
   Its top bar shows the logo, the app name and the author; drag it to move the window.
 - The window stays open until the user closes it (Esc, the shortcut, or the ✕ button), also after
   opening a file or switching to another app.

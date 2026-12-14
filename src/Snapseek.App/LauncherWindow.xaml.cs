@@ -33,15 +33,9 @@ public partial class LauncherWindow : Window
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         PreviewKeyDown += OnPreviewKeyDown;
 
-        // The window only closes when the user asks (Esc, the shortcut, the close button). When another
-        // app comes to the front (for example the file just opened) it stays open behind it, and is on
-        // top again as soon as it is used.
-        Deactivated += (_, _) =>
-        {
-            _log.Debug("Launcher deactivated (stays open)");
-            Topmost = false;
-        };
-        Activated += (_, _) => Topmost = true;
+        // The window only closes when the user asks (Esc, the shortcut, the close button) and always stays
+        // above other windows (Topmost in XAML), also while another app has the focus.
+        Deactivated += (_, _) => _log.Debug("Launcher deactivated (stays open, on top)");
 
         HeaderBar.MouseLeftButtonDown += (_, e) =>
         {
@@ -62,7 +56,7 @@ public partial class LauncherWindow : Window
 
     public bool IsLauncherVisible => _isShown;
 
-    /// <summary>The shortcut: hides the window when it is in use, brings it back when it is behind other apps.</summary>
+    /// <summary>The shortcut: hides the window when it has the focus, otherwise gives the focus back to it.</summary>
     public void ToggleLauncher()
     {
         if (!_isShown)
@@ -79,10 +73,9 @@ public partial class LauncherWindow : Window
         }
     }
 
-    /// <summary>Brings the open window back to the front, keeping the current search.</summary>
+    /// <summary>Gives the focus back to the open window, keeping the current search.</summary>
     public void BringToFront()
     {
-        Topmost = true;
         var foreground = WindowPlacement.ForceForeground(this);
         _log.Debug($"Launcher brought to front (foreground: {foreground})");
         SearchBox.Focus();
