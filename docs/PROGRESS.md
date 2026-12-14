@@ -3,7 +3,7 @@
 | Phase | Status |
 |---|---|
 | 1. Skeleton | done |
-| 2. Core - search | todo |
+| 2. Core - search | done |
 | 3. Core - indexing | todo |
 | 4. App - launcher | todo |
 | 5. Live updates | todo |
@@ -19,3 +19,18 @@ manifest), Snapseek.Tests (xUnit); `.gitignore`, `.editorconfig`, `.gitattribute
 `Directory.Build.props`, `global.json`, GPL-3.0 `LICENSE`, `docs/`.
 
 Known issues: none.
+
+## Phase 2 - Core: search
+Done:
+- `FileIndex`: struct-of-arrays index (offset, length, parent, flags, mtime, path length per entry),
+  one shared name buffer plus a folded copy; contiguous child blocks + side lists for live additions;
+  tombstone removal; `Compact()`; `FindPath` / `GetFullPath`.
+- `CharFolding`: length-preserving lowercase + accent stripping (Latin/Greek), so match positions map 1:1.
+- `SearchEngine`: vectorized scan of the folded buffer for the most selective token, parallel partitions,
+  top-K heaps; tiers prefix > word start > substring > fuzzy; fuzzy pass only when needed; all tokens
+  must match; bonuses for folders (query ending in `\`), boosted paths, short paths, exact names;
+  highlight ranges.
+- 64 unit tests (prefix, word starts, camelCase, digits, fuzzy, multi-word, accents, case, long paths,
+  Unicode incl. surrogate pairs, ranking, limits, cancellation, parallel = sequential).
+
+Known issues: tokens containing an inner path separator are matched literally against names.
