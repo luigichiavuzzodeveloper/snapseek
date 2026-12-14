@@ -1,0 +1,202 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Snapseek.App.Resources;
+using Snapseek.App.Services;
+using Snapseek.App.ViewModels;
+using Snapseek.Core.Logging;
+
+namespace Snapseek.App;
+
+public partial class LauncherWindow : Window
+{
+    private const double ShadowMargin = 24;
+
+    private readonly LauncherViewModel _viewModel;
+    private readonly ILog _log;
+    private bool _isShown;
+
+    internal LauncherWindow(LauncherViewModel viewModel, ILog log)
+    {
+        InitializeComponent();
+        _viewModel = viewModel;
+        _log = log;
+        DataContext = viewModel;
+
+        viewModel.HideRequested += (_, _) => HideLauncher();
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        PreviewKeyDown += OnPreviewKeyDown;
+        Deactivated += (_, _) => HideLauncher();
+        ResultsList.PreviewMouseLeftButtonUp += OnResultClicked;
+    }
+
+    /// <summary>Raised when the user copied a path (the app shows a short confirmation).</summary>
+    public event EventHandler<string>? PathCopied;
+
+    public bool IsLauncherVisible => _isShown;
+
+    public void ToggleLauncher()
+    {
+        if (_isShown)
+        {
+            HideLauncher();
+        }
+        else
+        {
+            ShowLauncher();
+        }
+    }
+
+    public void ShowLauncher()
+    {
+        _viewModel.Reset();
+        WindowPlacement.PlaceOnCursorMonitor(this, ShadowMargin);
+        Show();
+        WindowPlacement.ForceForeground(this);
+        SearchBox.Focus();
+        Keyboard.Focus(SearchBox);
+        _isShown = true;
+        _viewModel.OnShown();
+    }
+
+    public void HideLauncher()
+    {
+        if (!_isShown)
+        {
+            return;
+        }
+
+        _isShown = false;
+        Hide();
+        _viewModel.OnHidden();
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        switch (e.Key)
+        {
+            case Key.Escape:
+                HideLauncher();
+                e.Handled = true;
+                break;
+            case Key.Down:
+                _viewModel.MoveSelection(1);
+                e.Handled = true;
+                break;
+            case Key.Up:
+                _viewModel.MoveSelection(-1);
+                e.Handled = true;
+                break;
+            case Key.PageDown:
+                _viewModel.MoveSelection(VisibleRows());
+                e.Handled = true;
+                break;
+            case Key.PageUp:
+                _viewModel.MoveSelection(-VisibleRows());
+                e.Handled = true;
+                break;
+            case Key.Home when ctrl:
+                _viewModel.SelectFirst();
+                e.Handled = true;
+                break;
+            case Key.End when ctrl:
+                _viewModel.SelectLast();
+                e.Handled = true;
+                break;
+            case Key.Enter when ctrl:
+                _viewModel.RevealSelected();
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                _viewModel.OpenSelected();
+                e.Handled = true;
+                break;
+            case Key.C when ctrl && SearchBox.SelectionLength == 0:
+                e.Handled = CopySelectedPath();
+                break;
+        }
+    }
+
+    private int VisibleRows() => Math.Max(2, (int)(ResultsList.ActualHeight / 58));
+
+    private bool CopySelectedPath()
+    {
+        if (_viewModel.SelectedPath is not { } path)
+        {
+            return false;
+        }
+
+        _ = CopyToClipboardAsync(path);
+        return true;
+    }
+
+    /// <summary>The clipboard can be briefly locked by another process: retry without blocking the UI.</summary>
+    private async Task CopyToClipboardAsync(string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Clipboard.SetText(path);
+                PathCopied?.Invoke(this, path);
+                return;
+            }
+            catch (COMException ex) when (attempt < 5)
+            {
+                _log.Debug($"Clipboard busy ({ex.HResult:X}), retrying");
+                await Task.Delay(40);
+            }
+            catch (COMException ex)
+            {
+                _log.Warn("Cannot copy path to the clipboard", ex);
+                return;
+            }
+        }
+    }
+
+    private void OnResultClicked(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source
+            && ItemsControl.ContainerFromElement(ResultsList, source) is ListBoxItem item)
+        {
+            ResultsList.SelectedItem = item.DataContext;
+            if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+            {
+                _viewModel.RevealSelected();
+            }
+            else
+            {
+                _viewModel.OpenSelected();
+            }
+
+            e.Handled = true;
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(LauncherViewModel.SelectedItem) || _viewModel.SelectedItem is not { } selected)
+        {
+            return;
+        }
+
+        ResultsList.ScrollIntoView(selected);
+        Announce(selected);
+    }
+
+    private void Announce(ResultItemViewModel item)
+    {
+        Announcer.Text = Strings.Format(
+            nameof(Strings.ResultAnnouncement),
+            item.Name,
+            item.IsDirectory ? Strings.FolderKind : Strings.FileKind,
+            _viewModel.SelectedIndex + 1,
+            _viewModel.Results.Count);
+        var peer = UIElementAutomationPeer.FromElement(Announcer) ?? UIElementAutomationPeer.CreatePeerForElement(Announcer);
+        peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
+}

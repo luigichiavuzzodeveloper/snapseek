@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Inter is bundled (see Fonts/); Segoe UI Variable / Segoe UI are fallbacks. -->
+  <FontFamily x:Key="AppFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+
+  <!-- Magnifier glyph (24x24 box). -->
+  <Geometry x:Key="LensGeometry">M3,10.5 A7.5,7.5 0 1 1 18,10.5 A7.5,7.5 0 1 1 3,10.5 Z M15.8,15.8 L21,21</Geometry>
+
+  <!-- Viewfinder corner (the logo motif), drawn for the top-left corner; rotated for the others. -->
+  <Geometry x:Key="CornerGeometry">M0.5,9 L0.5,3.5 Q0.5,0.5 3.5,0.5 L9,0.5</Geometry>
+</ResourceDictionary>

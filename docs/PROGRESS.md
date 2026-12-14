@@ -5,7 +5,7 @@
 | 1. Skeleton | done |
 | 2. Core - search | done |
 | 3. Core - indexing | done |
-| 4. App - launcher | todo |
+| 4. App - launcher | done |
 | 5. Live updates | todo |
 | 6. UI polish | todo |
 | 7. Settings | todo |
@@ -52,3 +52,22 @@ Done:
   corruption rejection, log rotation (86 tests total).
 
 Known issues: none.
+
+## Phase 4 - App: launcher
+Done:
+- Core: `IndexService` (load saved index if rules + drives fingerprint match, background re-scan,
+  atomic swap, save, LOH compaction after swap), `RecentStore` (frecency, boosts),
+  `AppSettings`/`SettingsStore` (JSON, corrupt file kept aside), `HotkeyGesture` (parse/format, alternatives).
+- App: single instance (second launch shows the window), `HotkeyManager` (RegisterHotKey on a
+  message-only window, MOD_NOREPEAT, availability probe + suggested alternative), tray icon
+  (NotifyIcon), launcher window (search box, results with highlighted names and middle-trimmed
+  folders, selection with viewfinder corners and ↵, footer count), keyboard: Up/Down (wrap),
+  PageUp/PageDown, Ctrl+Home/End, Enter, Ctrl+Enter, Ctrl+C, Esc; click to open; hides on
+  deactivation; 30 ms debounce + cancellation per keystroke; async per-extension shell icons;
+  screen-reader announcement of the selected result; all strings in `Strings.resx`.
+- Verified by running the Release build: first scan of C:\ = 101,597 entries in 4.2 s; search, selection,
+  Esc checked with screenshots.
+- 113 tests.
+
+Known issues: working set after the first scan was 263 MB (to be profiled in phase 9).
+Tray "Settings" opens the launcher until phase 7.

@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Search files and folders…</value>
+  </data>
+  <data name="SearchBoxName" xml:space="preserve">
+    <value>Search files and folders</value>
+  </data>
+  <data name="ResultsListName" xml:space="preserve">
+    <value>Search results</value>
+  </data>
+  <data name="ResultCountOne" xml:space="preserve">
+    <value>1 result</value>
+  </data>
+  <data name="ResultCountMany" xml:space="preserve">
+    <value>{0:N0} results</value>
+  </data>
+  <data name="ResultCountMore" xml:space="preserve">
+    <value>{0:N0} results (showing {1})</value>
+  </data>
+  <data name="NoResults" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="OpenHint" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="OpenFolderHint" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="CopyPathHint" xml:space="preserve">
+    <value>Copy path</value>
+  </data>
+  <data name="IndexingStatus" xml:space="preserve">
+    <value>Indexing… {0:N0} items</value>
+  </data>
+  <data name="LoadingStatus" xml:space="preserve">
+    <value>Loading index…</value>
+  </data>
+  <data name="IndexFailedStatus" xml:space="preserve">
+    <value>Indexing failed. See the log for details.</value>
+  </data>
+  <data name="RecentHeader" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="ResultAnnouncement" xml:space="preserve">
+    <value>{0}, {1}, {2} of {3}</value>
+  </data>
+  <data name="FolderKind" xml:space="preserve">
+    <value>folder</value>
+  </data>
+  <data name="FileKind" xml:space="preserve">
+    <value>file</value>
+  </data>
+  <data name="TrayTooltip" xml:space="preserve">
+    <value>Snapseek ({0})</value>
+  </data>
+  <data name="TrayOpen" xml:space="preserve">
+    <value>Open Snapseek</value>
+  </data>
+  <data name="TraySettings" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="TrayRebuild" xml:space="preserve">
+    <value>Rebuild index</value>
+  </data>
+  <data name="TrayOpenLogs" xml:space="preserve">
+    <value>Open log folder</value>
+  </data>
+  <data name="TrayExit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Snapseek is running</value>
+  </data>
+  <data name="WelcomeText" xml:space="preserve">
+    <value>Press {0} anywhere to search your files.</value>
+  </data>
+  <data name="HotkeyTakenTitle" xml:space="preserve">
+    <value>Shortcut unavailable</value>
+  </data>
+  <data name="HotkeyTakenText" xml:space="preserve">
+    <value>{0} is used by another app. Choose another shortcut in Settings (suggested: {1}).</value>
+  </data>
+  <data name="OpenFailedTitle" xml:space="preserve">
+    <value>Cannot open</value>
+  </data>
+  <data name="CopiedPath" xml:space="preserve">
+    <value>Path copied</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>Snapseek Settings</value>
+  </data>
+  <data name="SettingsShortcut" xml:space="preserve">
+    <value>Shortcut</value>
+  </data>
+  <data name="SettingsShortcutHelp" xml:space="preserve">
+    <value>Click the box and press a new key combination.</value>
+  </data>
+  <data name="SettingsShortcutPress" xml:space="preserve">
+    <value>Press a shortcut…</value>
+  </data>
+  <data name="SettingsShortcutInvalid" xml:space="preserve">
+    <value>Use at least one modifier (Ctrl, Alt, Shift, Win) and a key.</value>
+  </data>
+  <data name="SettingsShortcutTaken" xml:space="preserve">
+    <value>This shortcut is used by another app.</value>
+  </data>
+  <data name="SettingsShortcutSuggest" xml:space="preserve">
+    <value>Use {0}</value>
+  </data>
+  <data name="SettingsStartup" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="SettingsTheme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>Same as Windows</value>
+  </data>
+  <data name="SettingsIndex" xml:space="preserve">
+    <value>Index</value>
+  </data>
+  <data name="SettingsExcludedFolders" xml:space="preserve">
+    <value>Excluded folders</value>
+  </data>
+  <data name="SettingsExcludedNames" xml:space="preserve">
+    <value>Excluded folder names (any depth)</value>
+  </data>
+  <data name="SettingsIncludeHidden" xml:space="preserve">
+    <value>Include hidden files and folders</value>
+  </data>
+  <data name="SettingsIncludeSystem" xml:space="preserve">
+    <value>Include system files and folders</value>
+  </data>
+  <data name="SettingsAdd" xml:space="preserve">
+    <value>Add…</value>
+  </data>
+  <data name="SettingsAddName" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SettingsRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SettingsReset" xml:space="preserve">
+    <value>Restore defaults</value>
+  </data>
+  <data name="SettingsIndexStats" xml:space="preserve">
+    <value>{0:N0} items indexed on {1}</value>
+  </data>
+  <data name="SettingsRebuild" xml:space="preserve">
+    <value>Rebuild index now</value>
+  </data>
+  <data name="SettingsSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SettingsCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="SettingsAbout" xml:space="preserve">
+    <value>Snapseek {0} · Created by Luigi Chiavuzzo, Developer · GPL-3.0</value>
+  </data>
+  <data name="SettingsPickFolder" xml:space="preserve">
+    <value>Choose a folder to exclude</value>
+  </data>
+  <data name="SettingsNamePlaceholder" xml:space="preserve">
+    <value>Folder name, e.g. node_modules</value>
+  </data>
+  <data name="SettingsClearRecent" xml:space="preserve">
+    <value>Clear recent items</value>
+  </data>
+</root>

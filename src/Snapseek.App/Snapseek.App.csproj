@@ -10,12 +10,15 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- WFAC010 targets WinForms apps; WPF reads PerMonitorV2 from app.manifest. -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- WPF and WinForms both define common type names; keep WinForms types fully qualified. -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+    <!-- UseWPF drops System.IO from the implicit usings. -->
+    <Using Include="System.IO" />
   </ItemGroup>
 
   <ItemGroup>
