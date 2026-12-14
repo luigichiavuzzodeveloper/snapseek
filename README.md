@@ -11,7 +11,7 @@
 
 <!-- Screenshot placeholder: add docs/screenshots/launcher.png (see docs/screenshots/README.md). -->
 <p align="center">
-  <img src="docs/screenshots/launcher.png" width="680" alt="Snapseek search window showing results for 'report'">
+  <img src="docs/screenshots/launcher.png" width="600" alt="Snapseek search window showing results for 'report'">
 </p>
 
 ## Features

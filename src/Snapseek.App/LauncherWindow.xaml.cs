@@ -181,7 +181,7 @@ public partial class LauncherWindow : Window
         }
     }
 
-    private int VisibleRows() => Math.Max(2, (int)(ResultsList.ActualHeight / 58));
+    private int VisibleRows() => Math.Max(2, (int)(ResultsList.ActualHeight / 50)); // 48 px row + 2 px margin
 
     private bool CopySelectedPath()
     {

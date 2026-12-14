@@ -5,7 +5,7 @@
         xmlns:vm="clr-namespace:Snapseek.App.ViewModels"
         xmlns:res="clr-namespace:Snapseek.App.Resources"
         Title="Snapseek"
-        Width="728"
+        Width="648"
         SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -49,8 +49,8 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <Grid x:Name="Root" Background="Transparent" Height="56">
-              <Border x:Name="Fill" CornerRadius="12" Background="Transparent" />
+            <Grid x:Name="Root" Background="Transparent" Height="48">
+              <Border x:Name="Fill" CornerRadius="10" Background="Transparent" />
               <Grid x:Name="Corners" Visibility="Collapsed" Margin="3">
                 <Path Data="{StaticResource CornerGeometry}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6"
                       HorizontalAlignment="Left" VerticalAlignment="Top" />
@@ -67,7 +67,7 @@
                   <Path.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="-1" /></Path.RenderTransform>
                 </Path>
               </Grid>
-              <ContentPresenter Margin="14,0" VerticalAlignment="Center" />
+              <ContentPresenter Margin="12,0" VerticalAlignment="Center" />
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -109,19 +109,19 @@
     <DataTemplate x:Key="ResultTemplate" DataType="{x:Type vm:ResultItemViewModel}">
       <Grid>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="32" />
+          <ColumnDefinition Width="26" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <Image Source="{Binding Icon}" Width="28" Height="28" VerticalAlignment="Center"
+        <Image Source="{Binding Icon}" Width="24" Height="24" VerticalAlignment="Center"
                RenderOptions.BitmapScalingMode="HighQuality" />
-        <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+        <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
           <c:HighlightTextBlock Segments="{Binding Segments}" HighlightBrush="{DynamicResource HighlightBrush}"
-                                Foreground="{DynamicResource TextBrush}" FontSize="15" TextTrimming="CharacterEllipsis" />
+                                Foreground="{DynamicResource TextBrush}" FontSize="14" TextTrimming="CharacterEllipsis" />
           <c:MiddleTrimTextBlock x:Name="FolderText" Text="{Binding Folder}" Foreground="{DynamicResource TextSecondaryBrush}"
-                                 FontSize="12" Margin="0,2,0,0" ToolTip="{Binding FullPath}" />
+                                 FontSize="11.5" Margin="0,1,0,0" ToolTip="{Binding FullPath}" />
         </StackPanel>
-        <TextBlock x:Name="EnterGlyph" Grid.Column="2" Text="↵" FontSize="16" Foreground="{DynamicResource AccentLightBrush}"
+        <TextBlock x:Name="EnterGlyph" Grid.Column="2" Text="↵" FontSize="15" Foreground="{DynamicResource AccentLightBrush}"
                    VerticalAlignment="Center" Margin="0,0,4,0" Visibility="Hidden" />
       </Grid>
       <DataTemplate.Triggers>
@@ -156,7 +156,7 @@
         </Grid.RowDefinitions>
 
         <!-- Header: logo, app name and author (drag here to move the window), close button. -->
-        <Grid x:Name="HeaderBar" Margin="22,12,12,0" Background="Transparent">
+        <Grid x:Name="HeaderBar" Margin="20,10,10,0" Background="Transparent">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <Image Source="pack://application:,,,/Assets/app.ico" Width="18" Height="18"
                    RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
@@ -170,21 +170,23 @@
         </Grid>
 
         <!-- Search bar -->
-        <Grid Grid.Row="1" Margin="22,8,16,16">
+        <Grid Grid.Row="1" Margin="20,6,14,12">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <Path Data="{StaticResource LensGeometry}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2.2"
-                StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="24" Height="24" Stretch="None"
-                VerticalAlignment="Center" />
-          <Grid Grid.Column="1" Margin="14,0,12,0">
-            <TextBlock Text="{x:Static res:Strings.SearchPlaceholder}" FontSize="22" Foreground="{DynamicResource TextSecondaryBrush}"
+                StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="24" Height="24" Stretch="None" RenderTransformOrigin="0.5,0.5"
+                VerticalAlignment="Center">
+            <Path.RenderTransform><ScaleTransform ScaleX="0.9" ScaleY="0.9" /></Path.RenderTransform>
+          </Path>
+          <Grid Grid.Column="1" Margin="12,0,10,0">
+            <TextBlock Text="{x:Static res:Strings.SearchPlaceholder}" FontSize="20" Foreground="{DynamicResource TextSecondaryBrush}"
                        VerticalAlignment="Center" IsHitTestVisible="False" Margin="2,0,0,0"
                        Visibility="{Binding HasQuery, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
             <TextBox x:Name="SearchBox" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
-                     FontSize="22" Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource AccentBrush}"
+                     FontSize="20" Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource AccentBrush}"
                      SelectionBrush="{DynamicResource AccentBrush}" Background="Transparent" BorderThickness="0"
                      VerticalContentAlignment="Center" Padding="0"
                      AutomationProperties.Name="{x:Static res:Strings.SearchBoxName}">
@@ -207,15 +209,15 @@
         <ListBox x:Name="ResultsList" Grid.Row="3" ItemsSource="{Binding Results}"
                  SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
                  ItemContainerStyle="{StaticResource ResultItemStyle}" ItemTemplate="{StaticResource ResultTemplate}"
-                 Background="Transparent" BorderThickness="0" Padding="0,6" Focusable="False"
-                 MaxHeight="476" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 Background="Transparent" BorderThickness="0" Padding="0,5" Focusable="False"
+                 MaxHeight="410" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Hidden"
                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                  AutomationProperties.Name="{x:Static res:Strings.ResultsListName}"
                  Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}" />
 
         <!-- Footer -->
-        <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SeparatorBrush}" Padding="22,10,16,12">
+        <Border Grid.Row="4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SeparatorBrush}" Padding="20,8,14,10">
           <Grid>
             <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
                        VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />

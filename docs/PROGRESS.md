@@ -206,6 +206,8 @@ been compiled or run here. The exe is not code-signed (see "Next steps").
 4. New setting "Hide program and app data folders" (on by default, also for existing settings files):
    Program Files, ProgramData, AppData, Windows recovery folders, site-packages / __pycache__ and
    folders whose name starts with a dot. Changing it rebuilds the index.
+5. The search window is about 12% smaller: 600 px wide instead of 680, search text 20 px, result rows
+   48 px with 24 px icons, at most 8 rows visible.
 
 ---
 
